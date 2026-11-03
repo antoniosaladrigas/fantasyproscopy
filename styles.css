@@ -100,3 +100,23 @@
 .live-lineup-advice table { width: 100%; border-collapse: collapse; text-align: left; }
 .live-lineup-advice th, .live-lineup-advice td { padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .live-lineup-advice td:last-child { color: #187746; font-weight: 600; }
+.waiver-plan-banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; background: linear-gradient(120deg,#101827,#242d3d); color: white; padding: 16px 26px; border-radius: 18px; }
+.waiver-plan-banner h2 { font: italic 38px Anton, sans-serif; text-transform: uppercase; margin: 2px 0 0; }
+.waiver-plan-banner span { color: #ffce37; font-weight: 600; }
+.live-waiver > section + section { margin-top: 22px; }
+.live-waiver > section > h2 { margin: 0 0 10px; font-size: 20px; }
+.waiver-controls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.waiver-controls[role="group"] { justify-content: flex-start; }
+.waiver-controls button { border: 0; border-radius: 24px; background: transparent; color: inherit; padding: 8px 14px; }
+.waiver-controls button[aria-pressed="true"] { background: #0869da; color: white; }
+.waiver-controls p { margin: 0; font-size: 12px; }
+.waiver-controls p span { display: inline-block; padding: 4px 8px; border-radius: 5px; }
+.waiver-ranks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; }
+.waiver-rank-card, .waiver-target-card { border: 1px solid var(--line); border-radius: 15px; background: white; padding: 12px; }
+.waiver-rank-card h3, .waiver-target-card h3 { font-size: 14px; margin: 0 0 8px; }
+.waiver-rank-card ol { margin: 0; padding: 0; list-style: none; }
+.waiver-rank-card li { display: grid; grid-template-columns: 46px 1fr; gap: 6px; padding: 5px 7px; font-size: 12px; }
+.waiver-available { background: #d1ece2; }
+.waiver-mine { background: #d3e4fa; }
+.waiver-target-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(185px,1fr)); gap: 10px; }
+.waiver-target-card p { font-size: 12px; margin: 4px 0 0; }
