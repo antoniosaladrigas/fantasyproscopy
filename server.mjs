@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicFeedProvider } from './providers/public-feed.mjs';
 import { createSleeperProvider, SleeperError } from './providers/sleeper.mjs';
 const root=new URL('./',import.meta.url);
-const assets=new Map([['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+const assets=new Map([['/waiver.js',['waiver.js','text/javascript']],['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
 const publicFeed=createPublicFeedProvider(),sleeper=createSleeperProvider();
 const rankings=createRankingsProvider();
 const expertRankings=createExpertRankingsProvider(rankings);
