@@ -1,0 +1,84 @@
+const connectionKey='fp-connected-league-v1';
+const syncPath='/myleagues/league-sync/';
+const playbook='/nfl/myplaybook/';
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const format=value=>Number.isFinite(value)?value.toLocaleString('en-US',{maximumFractionDigits:2}):'—';
+export function readConnectedLeague(){
+ try{const saved=JSON.parse(localStorage.getItem(connectionKey));return saved?.provider==='sleeper'&&/^\d{1,25}$/.test(saved.leagueId)&&/^\d{1,25}$/.test(saved.userId)?saved:null;}catch{return null;}
+}
+async function getJson(path,params={}){
+ const query=new URLSearchParams(params),r=await fetch(path+(query.size?'?'+query:''),{signal:AbortSignal.timeout(25000)});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Unable to load your league.');return data;
+}
+const states=['Sport','Site','Sync'];
+function steps(active){return `<nav class="sync-progress" aria-label="League sync steps">${states.map((name,i)=>`<button data-sync-step="${i}" aria-label="${name} step${i===active?', current step':i<active?', completed':''}" ${i>=active?'disabled':''} class="${i===active?'current':i<active?'completed':''}"></button>`).join('')}</nav>`;}
+function screen(state){
+ const s=state.step;
+ if(s===0)return `${steps(0)}<h1>Choose a sport to begin</h1><p>Once you select a sport, you can select your league host to sync</p><div class="sync-sports">${[['Football','🏈'],['Baseball','⚾'],['Basketball','🏀']].map(([name,emoji],i)=>`<button data-sync-sport="${name}" aria-label="Select ${name} to begin sync" ${i===0?'':'disabled title="League sync is not available for this sport yet"'}><strong>${name}</strong><span aria-hidden="true">${emoji}</span></button>`).join('')}</div>`;
+ if(s===1)return `${steps(1)}<h1>Select a Site</h1><p>Takes less than a minute to sync</p><div class="sync-hosts">${['Yahoo','ESPN','Sleeper','CBS','Other'].map(name=>`<button data-sync-provider="${name}" aria-label="${name} to sync your leagues" ${name==='Sleeper'?'':'disabled title="League sync is not available for this host yet"'}>${name}</button>`).join('')}</div>`;
+ if(state.connected)return `${steps(2)}<h1>Your league is ready</h1><p>${esc(state.connected.name)}</p><div class="sleeper-badge">Sleeper</div><div class="sync-finish"><a class="primary" href="${playbook}my-team.php">View My Team</a><a href="${playbook}">Go to My Playbook</a></div>`;
+ if(state.account)return `${steps(2)}<h1>Select a league</h1><p>${esc(state.account.user.displayName||state.account.user.username)} · ${esc(state.account.season)}</p><div class="sync-leagues">${state.account.leagues.length?state.account.leagues.map(l=>`<button data-sync-league="${esc(l.id)}" ${state.busy?'disabled':''}><strong>${esc(l.name)}</strong><small>${esc(l.season)} · ${l.teamCount??'—'} teams</small></button>`).join(''):'<p>No leagues were found for this season.</p>'}<button data-sync-different ${state.busy?'disabled':''}>Use a different username or season</button></div><p class="sync-feedback" role="status">${state.busy?'Syncing your league…':esc(state.error)}</p>`;
+ return `${steps(2)}<h1>Connect with Sleeper</h1><p>Please enter your Sleeper username</p><div class="sleeper-badge">Sleeper</div><form class="sleeper-form"><label class="sr-only" for="sleeper-username">Username</label><input id="sleeper-username" name="username" placeholder="Username" maxlength="30" autocomplete="off" required value="${esc(state.username)}" ${state.busy?'disabled':''}>${state.chooseSeason?`<label for="sleeper-season">Season</label><input id="sleeper-season" name="season" inputmode="numeric" placeholder="Season" pattern="20[0-9]{2}" maxlength="4" value="${esc(state.season)}" ${state.busy?'disabled':''}>`:''}<button class="primary" type="submit" ${state.busy||!state.username.trim()?'disabled':''}>${state.busy?'Connecting…':'Continue'}</button><p>(The email address associated with your Sleeper account will not work)</p><p class="sync-feedback" role="status">${esc(state.error)}</p></form>`;
+}
+export function renderLeagueConnect(){return `<section id="league-sync" class="league-sync">${screen({step:0,username:''})}</section>`;}
+export function bindLeagueConnect(){
+ const root=document.querySelector('#league-sync');if(!root)return;
+ const state={step:0,username:'',season:'',account:null,busy:false,error:'',connected:null,chooseSeason:false};
+ const draw=()=>{root.innerHTML=screen(state);};
+ root.addEventListener('input',e=>{if(e.target.name==='username'){state.username=e.target.value;root.querySelector('button[type=submit]').disabled=!state.username.trim()||state.busy;}if(e.target.name==='season')state.season=e.target.value;});
+ root.addEventListener('submit',async e=>{
+  e.preventDefault();if(state.busy||!state.username.trim())return;state.busy=true;state.error='';draw();
+  try{state.account=await getJson('/api/leagues/sleeper/connect',{username:state.username.trim(),...(state.season?{season:state.season}:{})});}catch(err){state.error=err.message||'Unable to connect with Sleeper.';}finally{state.busy=false;draw();}
+ });
+ root.addEventListener('click',async e=>{
+  const step=e.target.closest('[data-sync-step]');if(step&&!state.busy){state.step=Number(step.dataset.syncStep);state.error='';draw();return;}
+  if(e.target.closest('[data-sync-sport="Football"]')){state.step=1;draw();return;}
+  if(e.target.closest('[data-sync-provider="Sleeper"]')){state.step=2;draw();return;}
+  if(e.target.closest('[data-sync-different]')&&!state.busy){state.account=null;state.chooseSeason=true;state.error='';draw();return;}
+  const button=e.target.closest('[data-sync-league]');if(!button||state.busy)return;
+  const league=state.account?.leagues.find(l=>l.id===button.dataset.syncLeague);if(!league)return;
+  state.busy=true;state.error='';draw();
+  try{
+   const snapshot=await getJson('/api/leagues/sleeper/snapshot',{league_id:league.id});
+   if(!snapshot.rosters.some(r=>r.ownerId===state.account.user.id||r.coOwnerIds.includes(state.account.user.id)))throw Error('No roster was found for this username in the selected league.');
+   const connection={provider:'sleeper',leagueId:league.id,userId:state.account.user.id,season:league.season,name:league.name};
+   localStorage.setItem(connectionKey,JSON.stringify(connection));state.connected=connection;
+  }catch(err){state.error=err.message||'Unable to sync this league.';}finally{state.busy=false;draw();}
+ });
+}
+export function renderLeagueView(kind){
+ const title=({team:'My Team',dashboard:'My Playbook',start:'Start/Sit Assistant',waiver:'Waiver Central',matchup:'Matchup'})[kind]||'My Playbook';
+ return `<div class="page live-league" data-league-view="${kind}"><header class="page-header"><h1>${title}</h1></header><div class="league-view-body">${readConnectedLeague()?'<p role="status">Loading your league…</p>':`<section class="card league-empty"><h2>Sync Your League</h2><p>Connect your league to see your team, matchup, and league tools.</p><a class="primary" href="${syncPath}">Sync Your League</a></section>`}</div></div>`;
+}
+function record(r){return r&&Number.isFinite(r.record.wins)&&Number.isFinite(r.record.losses)?`${r.record.wins}–${r.record.losses}${r.record.ties?'–'+r.record.ties:''}`:'—';}
+function rosterName(snapshot,r){const owner=snapshot.users.find(u=>u.id===r?.ownerId);return owner?.teamName||owner?.displayName||`Team ${r?.id??''}`.trim();}
+function teamTable(snapshot,title,ids,slots,points){return `<section class="table-panel league-roster"><h2>${title}</h2><table aria-label="${title}"><thead><tr><th>POS</th><th>PLAYER</th><th>TEAM</th><th>STATUS</th><th>WEEK ${snapshot.week??'—'} PTS</th></tr></thead><tbody>${ids.map((id,i)=>{const p=id?snapshot.players[id]:null;return `<tr><td>${esc(slots[i]||'BN')}</td><td>${esc(p?.name||id||'Empty')}</td><td>${esc(p?.team||'—')}</td><td>${esc(p?.injuryStatus||p?.status||'—')}</td><td>${format(points?.[id])}</td></tr>`;}).join('')||'<tr><td colspan="5">No players</td></tr>'}</tbody></table></section>`;}
+function renderSnapshot(snapshot,connection,kind){
+ const r=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));
+ if(!r)return '<p role="status">No roster was found for this username.</p>';
+ const matchup=snapshot.matchups.find(m=>m.teams.some(t=>t.rosterId===r.id));
+ const own=matchup?.teams.find(t=>t.rosterId===r.id),other=matchup?.teams.find(t=>t.rosterId!==r.id),opponent=snapshot.rosters.find(t=>t.id===other?.rosterId);
+ const header=`<header class="live-league-heading"><div><small>Sleeper · ${esc(snapshot.league.season)}${snapshot.week?' · Week '+snapshot.week:''}</small><h2>${esc(snapshot.league.name)}</h2><p>${esc(rosterName(snapshot,r))}</p></div><button data-refresh-league>Refresh</button></header>`;
+ const stats=`<div class="metrics live-metrics">${[['Record',record(r)],['Points For',format(r.pointsFor)],['Points Against',format(r.pointsAgainst)]].map(([name,val])=>`<section class="metric"><div><small>${name}</small><strong>${val}</strong></div></section>`).join('')}</div>`;
+ const matchupCard=`<section class="card live-matchup"><div class="card-title"><h2>${snapshot.week?'Week '+snapshot.week+' Matchup':'Matchup'}</h2>${kind==='dashboard'?`<a href="${playbook}matchup.php">View Matchup</a>`:''}</div>${own?`<div class="live-scores"><div><strong>${esc(rosterName(snapshot,r))}</strong><b>${format(own.score)}</b><small>Actual points</small></div><span>VS</span><div><strong>${esc(opponent?rosterName(snapshot,opponent):'Bye')}</strong><b>${format(other?.score)}</b><small>Actual points</small></div></div>`:'<p>No matchup is available for this week.</p>'}</section>`;
+ const starters=teamTable(snapshot,'Starters',r.starterIds,snapshot.league.rosterPositions.filter(p=>!['BN','IR','TAXI'].includes(p)),own?.playerPoints);
+ const bench=teamTable(snapshot,'Bench',r.benchIds,[],own?.playerPoints);
+ const weekPicker=`<label class="live-week">Week <select data-league-week aria-label="Matchup week">${!snapshot.week?'<option value="" selected>Choose a week</option>':''}${Array.from({length:18},(_,i)=>`<option value="${i+1}" ${snapshot.week===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>`;
+ if(kind==='dashboard')return `${header}${stats}${matchupCard}<a class="primary live-team-link" href="${playbook}my-team.php">View My Team</a>`;
+ if(kind==='waiver')return `${header}<section class="card"><h2>Waiver Central</h2><p>Waiver recommendations are not available for this league yet.</p></section>`;
+ return `${header}${kind==='matchup'?weekPicker+matchupCard:''}${kind==='start'?'<p class="live-advice-note">Expert lineup recommendations are not available. Your current roster is shown below.</p>':''}${starters}${bench}${r.reserveIds.length?teamTable(snapshot,'Reserve',r.reserveIds,[],own?.playerPoints):''}${r.taxiIds.length?teamTable(snapshot,'Taxi Squad',r.taxiIds,[],own?.playerPoints):''}`;
+}
+export function bindLeagueView(){
+ const root=document.querySelector('[data-league-view]'),connection=readConnectedLeague();if(!root||!connection)return;
+ const body=root.querySelector('.league-view-body'),kind=root.dataset.leagueView;let selectedWeek,request=0;
+ async function load(){const current=++request;body.innerHTML='<p role="status">Loading your league…</p>';try{
+  const snapshot=await getJson('/api/leagues/sleeper/snapshot',{league_id:connection.leagueId,...(selectedWeek?{week:selectedWeek}:{})});if(current!==request)return;
+  body.innerHTML=renderSnapshot(snapshot,connection,kind);
+  const title=document.querySelector('.league-select strong'),team=document.querySelector('.league-select small'),option=document.querySelector('.team-picker option');
+  const roster=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));
+  if(title)title.textContent=snapshot.league.name;if(team)team.textContent=rosterName(snapshot,roster);if(option)option.textContent=rosterName(snapshot,roster);
+ }catch(err){if(current===request)body.innerHTML=`<section class="card"><p role="status">${esc(err.message||'Unable to load your league.')}</p><button data-refresh-league>Try again</button></section>`;}}
+ body.addEventListener('click',e=>{if(e.target.closest('[data-refresh-league]'))load();});
+ body.addEventListener('change',e=>{if(e.target.matches('[data-league-week]')){selectedWeek=e.target.value;load();}});
+ load();
+}
