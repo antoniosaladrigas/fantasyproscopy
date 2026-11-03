@@ -94,3 +94,6 @@
 .ranking-experts-list label { display: grid; grid-template-columns: 20px 1fr 1fr auto; align-items: center; gap: 7px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
 .ranking-experts-dialog footer button, .ranking-experts-dialog header button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 5px; }
 .ranking-experts-dialog footer button:disabled { opacity: .5; }
+#rankings-league-status { flex-basis: 100%; margin: 0; font-size: 12px; }
+#rankings-league-status:empty { display: none; }
+.rankings-league { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
