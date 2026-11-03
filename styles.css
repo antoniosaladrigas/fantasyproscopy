@@ -129,3 +129,8 @@
 .trade-result-grid h3 { margin: 0; font-size: 14px; }
 .trade-result-grid ul { padding-left: 20px; }
 @media (max-width: 760px) { .trade-pickers { grid-template-columns: 1fr; gap: 0; } }
+.trade-toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.trade-toolbar button { padding: 8px 14px; background: #fff; border: 1px solid var(--line); border-radius: 7px; }
+.trade-activity-list article { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.trade-activity-list h3 { margin: 0; font-size: 14px; }
+.trade-activity-list ul { padding-left: 20px; font-size: 13px; }
