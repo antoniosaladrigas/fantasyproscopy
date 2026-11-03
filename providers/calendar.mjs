@@ -14,7 +14,8 @@ export function parseMatchupCalendar(html) {
         const opponent = cell.match(/<div class="wk[^"]*"[^>]*>\s*((?:(?:at|vs\.)\s+)?[A-Z]{2,3}|BYE)\s*<\/div>/i)?.[1]
           ?.replace(/\s+/g, ' ');
         const stars = cell.match(/This is a ([1-5]) star matchup/i)?.[1];
-        return { opponent: opponent ?? (cell.trim() === 'BYE' ? 'BYE' : null), stars: stars ? Number(stars) : null };
+        const defenseRank = cell.match(/\bdata-rank="(\d{1,2})"/)?.[1];
+        return { defenseRank: defenseRank ? Number(defenseRank) : null, opponent: opponent ?? (cell.trim() === 'BYE' ? 'BYE' : null), stars: stars ? Number(stars) : null };
       });
     if (games.length !== 18) continue;
     const team = row.match(/<small class="grey">([A-Z]{2,3})<\/small>/)?.[1] ?? null;
