@@ -1,3 +1,4 @@
+import { bindWaiverCentral, renderWaiverCentral } from './waiver.js';
 import { loadLineupAdvice } from './lineup-advice.js';
 
 const connectionKey='fp-connected-league-v1';
@@ -70,7 +71,7 @@ function renderSnapshot(snapshot,connection,kind){
  const bench=teamTable(snapshot,'Bench',r.benchIds,[],own?.playerPoints);
  const weekPicker=`<label class="live-week">Week <select data-league-week aria-label="Matchup week">${!snapshot.week?'<option value="" selected>Choose a week</option>':''}${Array.from({length:18},(_,i)=>`<option value="${i+1}" ${snapshot.week===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>`;
  if(kind==='dashboard')return `${header}${stats}${matchupCard}<a class="primary live-team-link" href="${playbook}my-team.php">View My Team</a>`;
- if(kind==='waiver')return `${header}<section class="card"><h2>Waiver Central</h2><p>Waiver recommendations are not available for this league yet.</p></section>`;
+ if(kind==='waiver')return `${header}${renderWaiverCentral(snapshot.week)}`;
  return `${header}${kind==='matchup'?weekPicker+matchupCard:''}${kind==='start'?'<section class="card live-lineup-advice" data-lineup-advice><h2>Start/Sit Recommendations</h2><p role="status">Loading weekly projections…</p></section>':''}${starters}${bench}${r.reserveIds.length?teamTable(snapshot,'Reserve',r.reserveIds,[],own?.playerPoints):''}${r.taxiIds.length?teamTable(snapshot,'Taxi Squad',r.taxiIds,[],own?.playerPoints):''}`;
 }
 export function bindLeagueView(){
@@ -82,6 +83,8 @@ export function bindLeagueView(){
   const title=document.querySelector('.league-select strong'),team=document.querySelector('.league-select small'),option=document.querySelector('.team-picker option');
   const roster=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));
   if(title)title.textContent=snapshot.league.name;if(team)team.textContent=rosterName(snapshot,roster);if(option)option.textContent=rosterName(snapshot,roster);
+  const waiver=body.querySelector('[data-live-waiver]');
+  if(waiver&&roster)bindWaiverCentral(waiver,snapshot,connection.userId);
   const advice=body.querySelector('[data-lineup-advice]');
   if(advice&&roster){
    try{
