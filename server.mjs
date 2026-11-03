@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const root=new URL('./',import.meta.url);
-const assets=new Map([['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+const assets=new Map([['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
 const server=http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  const [file,type]=assets.get(pathname)||['index.html','text/html'];
