@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOwnership } from './rankings.js';
+import { buildOwnership } from './lineup-advice.js';
 
 test('availability includes co-owned, reserve, taxi and defense slots', () => {
   const snapshot = {
