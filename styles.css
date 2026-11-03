@@ -24,3 +24,60 @@
 .rankings-card table { width: 100%; border-collapse: collapse; white-space: nowrap; }
 .rankings-card th, .rankings-card td { padding: 10px; text-align: left; border-bottom: 1px solid #e7ebef; }
 .rankings-card th { background: #f5f7f9; }
+
+.rankings-shell { --rankings-sidebar-edge: 332px; --rankings-notice-height: 44px; }
+.global-shell.rankings-shell .rail a.active svg { background: #fa3764; }
+.global-shell.rankings-shell .rankings-sidebar { display: block; width: 254px; padding-top: 18px; transform: none; }
+.rankings-sidebar .section-title { margin-bottom: 12px; }
+.rankings-sidebar .section-title span { padding: 8px 12px; border: 1px solid var(--line); border-radius: 5px; font-size: 12px; }
+.rankings-sidebar .side-scroll { padding-inline: 15px; }
+.rankings-sidebar .side-link { padding-block: 11px; }
+.rankings-consent { position: fixed; inset: 0 0 auto var(--rankings-sidebar-edge); height: var(--rankings-notice-height); z-index: 21; text-align: left; padding-inline: 24px; background: linear-gradient(#084394,#005ee9); }
+.rankings-consent a { color: inherit; text-decoration: underline; }
+.global-shell.rankings-shell .topbar { left: var(--rankings-sidebar-edge); }
+.rankings-shell:has(.rankings-consent:not([hidden])) .topbar { top: var(--rankings-notice-height); }
+.global-shell.rankings-shell .workspace { margin-left: var(--rankings-sidebar-edge); padding: 202px 28px 60px; }
+.rankings-shell:has(.rankings-consent:not([hidden])) .workspace { padding-top: calc(202px + var(--rankings-notice-height)); }
+.rankings-heading { padding: 0 20px 16px; max-width: 720px; }
+.rankings-heading h1 { margin: 0; font-size: 24px; line-height: 1.28; font-weight: 700; }
+.rankings-heading h2 { margin: 0; font-size: 12px; font-weight: 400; }
+.rankings-card { padding: 0; }
+.rankings-controls, .rankings-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--line); }
+.rankings-controls label, .rankings-filter label { display: grid; gap: 4px; margin: 0; font-size: 12px; font-weight: 600; }
+.rankings-controls select, .rankings-controls button, .rankings-filter select, .rankings-filter input { padding: 7px; min-height: 33px; border: 1px solid #d8dde2; border-radius: 5px; background: #fff; color: inherit; font-size: 12px; }
+.rankings-controls .rankings-league { background: #e7effb; color: #006be9; border-color: transparent; }
+.rankings-page .rankings-position-links { padding-inline: 20px; gap: 2px; margin: 0 0 8px; }
+.rankings-position-links a.side-link { padding: 5px 8px; color: #242b35; }
+.rankings-position-links a.active { background: transparent; color: #006be9; font-weight: 600; }
+.rankings-filter p { margin: 0 0 7px; font-size: 12px; }
+.rankings-card th { background: #fff; font-size: 11px; }
+.rankings-card td { font-size: 13px; }
+.rankings-card tbody tr:nth-child(odd) { background: #f3f3f3; }
+.rankings-card td:nth-child(2) { color: #14284b; font-weight: 600; }
+@media (max-width: 1020px) {
+  .rankings-shell { --rankings-sidebar-edge: 60px; }
+  .global-shell.rankings-shell .rankings-sidebar { display: none; }
+}
+@media (max-width: 760px) {
+  .rankings-shell { --rankings-sidebar-edge: 0px; --rankings-notice-height: 64px; }
+  .global-shell.rankings-shell .topbar { height: 60px; background: #111827; }
+  .rankings-consent { text-align: center; padding-inline: 18px; font-size: 11px; }
+  .global-shell.rankings-shell .workspace { padding: 136px 0 36px; }
+  .rankings-shell:has(.rankings-consent:not([hidden])) .workspace { padding-top: calc(136px + var(--rankings-notice-height)); }
+  .rankings-heading { padding: 0 16px 12px; }
+  .rankings-heading h1 { font-size: 16px; }
+  .rankings-controls, .rankings-filter, .rankings-page .rankings-position-links { padding-inline: 16px; }
+  .rankings-page .rankings-position-links { flex-wrap: nowrap; overflow-x: auto; }
+  .rankings-position-links a.side-link { flex-shrink: 0; padding-inline: 5px; font-size: 11px; }
+  .rankings-card th, .rankings-card td { padding: 6px 8px; }
+  .rankings-card td { font-size: 12px; }
+}
+.rankings-consent button { color: #111827; background: #fff; border: 0; border-radius: 5px; font-size: 11px; font-weight: 700; }
+.rankings-heading { max-width: 530px; }
+.rankings-player-short { display: none; }
+.rankings-player-team { color: #242b35; font-weight: 400; }
+@media (max-width: 760px) {
+  .rankings-heading h1 { max-width: 320px; }
+  .rankings-player-full { display: none; }
+  .rankings-player-short { display: inline; }
+}
