@@ -4,13 +4,20 @@ export const getCalendarPosition = path => calendarPositions.find(position => pa
 
 export function renderCalendar(position, mode) {
   return `<section class="page market-page calendar-page">
-    <header class="page-header"><div><h1 id="calendar-title">Matchup Calendar</h1><p>NFL opponents and weekly matchup ratings</p></div></header>
+    <header class="calendar-heading">
+      <div><h1 id="calendar-title">Matchup Calendar</h1><p>${position} ratings based on schedule-adjusted points allowed and rest-of-season rankings</p></div>
+      <div class="calendar-actions"><button type="button" id="calendar-print" disabled>Print</button>
+        <button type="button" id="calendar-export" disabled>Download data</button></div>
+    </header>
+    <section class="calendar-method"><h2>What is a fantasy football matchup calendar?</h2>
+      <p>Compare weekly opponents by position. The ratings adjust for strength of schedule, with favorable matchups highlighted in green. <a href="https://www.fantasypros.com/nfl-matchup-ratings/">How matchup ratings work</a></p>
+    </section>
     <nav class="market-formats" aria-label="Calendar position">${calendarPositions.map(name =>
       `<a class="side-link${name === position ? ' active' : ''}" href="${pathFor(name)}${mode === 'ranks' ? '?show=ranks' : ''}">${name}</a>`).join('')}</nav>
     <section class="card market-card">
       <div class="rankings-filter"><label>Search players <input type="search" id="calendar-search" disabled></label>
-        <label>Display <select id="calendar-display"><option value="stars">Stars</option><option value="ranks"${mode === 'ranks' ? ' selected' : ''}>Defense Rank</option></select></label><button type="button" id="calendar-export" disabled>Download data</button><button type="button" id="calendar-print" disabled>Print</button>
-        <p id="calendar-status" role="status">Loading live matchups…</p></div>
+        <label>Display <select id="calendar-display"><option value="stars">Stars</option><option value="ranks"${mode === 'ranks' ? ' selected' : ''}>Defense Rank</option></select></label>
+        <p id="calendar-status" role="status">Loading live matchups…</p></div><div class="calendar-legend"><span>Easy Matchup</span><span>Tough Matchup</span></div>
       <div class="rankings-table-wrap"><table aria-labelledby="calendar-title"><thead><tr>
         <th scope="col">ECR</th><th scope="col">Player</th>${Array.from({ length: 18 }, (_, index) =>
           `<th scope="col" aria-label="Week ${index + 1}">${index + 1}</th>`).join('')}
@@ -45,7 +52,13 @@ export async function bindCalendar(position) {
           if (game.stars) {
             const rating = document.createElement('small');
             const label = display.value === 'ranks' ? defenseLabel(game) : game.stars + ' out of 5 stars';
-            rating.textContent = display.value === 'ranks' ? label : game.stars + '/5';
+            if (display.value === 'ranks') rating.textContent = label;
+            else {
+              rating.className = 'calendar-stars';
+              const filled = document.createElement('span');
+              filled.textContent = '★'.repeat(game.stars);
+              rating.append(filled, '★'.repeat(5 - game.stars));
+            }
             rating.setAttribute('aria-label', label);
             cell.append(rating);
             if (game.stars >= 4) cell.className = 'points-allowed-easy';
