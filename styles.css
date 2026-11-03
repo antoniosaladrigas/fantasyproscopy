@@ -143,3 +143,5 @@
 .market-card td { font-size: 13px; }
 .points-allowed-easy { background: #d1ece2; }
 .points-allowed-tough { background: #fbe0e3; }
+.calendar-page td:nth-child(n+3), .calendar-page th:nth-child(n+3) { text-align: center; }
+.calendar-page td small { display: block; font-size: 10px; }
