@@ -22,12 +22,13 @@ function add(slug, group, scoring, position) {
 for (const [scoring, prefix] of scoringFormats) {
   add(prefix ? prefix + 'cheatsheets' : 'consensus-cheatsheets', 'Draft', scoring, 'Overall');
   add('ros-' + prefix + 'overall', 'Rest of Season', scoring, 'Overall');
+  add('waiver-wire-' + prefix + 'overall', 'Waiver Wire', scoring, 'Overall');
   for (const position of weeklyPositions) {
     if (!prefix || pprPositions.has(position)) add(prefix + position.toLowerCase(), 'Weekly', scoring, position);
   }
 }
 add('dynasty-overall', 'Dynasty', 'Standard', 'Overall');
-add('waiver-wire-half-point-ppr-overall', 'Waiver Wire', 'Half PPR', 'Overall');
+
 
 export const rankingsHub = '/nfl/discover/rankings/';
 export const getRankingPage = path => pages.get(path);
