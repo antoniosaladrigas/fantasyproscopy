@@ -155,3 +155,35 @@
   .calendar-page th, .calendar-page td { position: static !important; padding: 2px; font-size: 8px; }
   .calendar-page td small { font-size: 7px; }
 }
+.calendar-shell { --rankings-sidebar-edge: 78px; --rankings-notice-height: 44px; }
+.calendar-shell .rankings-consent { text-align: center; }
+.calendar-shell:has(.rankings-consent:not([hidden])) .topbar { top: var(--rankings-notice-height); }
+.global-shell.calendar-shell .rail a.active svg { background: #f9770c; }
+.global-shell.calendar-shell .workspace { padding-top: 128px; }
+.global-shell.calendar-shell:has(.rankings-consent:not([hidden])) .workspace { padding-top: calc(128px + var(--rankings-notice-height)); }
+.calendar-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.calendar-heading h1 { font-size: 20px; margin: 0; }
+.calendar-heading p { font-size: 14px; margin: 0; }
+.calendar-actions { display: flex; gap: 6px; }
+.calendar-actions button { padding: 6px 8px; background: #fff; border: 1px solid var(--line); border-radius: 5px; white-space: nowrap; }
+.calendar-method { background: #f4f4f4; border: 1px solid #d3d3d3; padding: 7px 10px; margin-bottom: 18px; }
+.calendar-method h2, .calendar-method p { font-size: 12px; margin: 0; }
+.calendar-method a { color: #0869da; }
+.calendar-page .market-formats { background: #f4f4f4; border-block: 1px solid #d3d3d3; padding: 7px 12px; gap: 4px; }
+.calendar-page .market-formats a { padding: 4px 12px; border-radius: 15px; }
+.calendar-page .market-formats a.active { background: #2066df; color: white; }
+.calendar-page .market-card { padding: 0; border: 0; }
+.calendar-legend { display: flex; gap: 10px; justify-content: flex-end; margin: 0 0 10px; font-size: 12px; font-weight: 600; }
+.calendar-legend span:first-child { color: #007a50; }
+.calendar-legend span:last-child { color: #895a00; }
+.calendar-page .calendar-stars { color: #c6c9ce; }
+.calendar-stars span { color: #265bb2; }
+@media (max-width: 760px) {
+  .calendar-shell { --rankings-sidebar-edge: 0px; --rankings-notice-height: 64px; }
+  .calendar-shell .topbar { background: #111827; }
+  .calendar-heading { flex-wrap: wrap; }
+}
+@media print {
+  .calendar-shell .rankings-consent, .calendar-actions { display: none; }
+  .global-shell.calendar-shell .workspace { padding: 0 !important; }
+}
