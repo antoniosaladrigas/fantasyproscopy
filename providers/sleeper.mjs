@@ -246,6 +246,37 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
     return raw.map(normalizeLeague);
   });
 
+  async function getTradeActivity(leagueId, selectedWeek) {
+    const path = `/league/${id(leagueId)}/transactions/${week(selectedWeek)}`;
+    const trades = await request(path, raw => {
+      if (!Array.isArray(raw)) throw malformed('transactions');
+      return raw.filter(tx => tx?.type === 'trade' && /^\d{1,25}$/.test(tx.transaction_id)).map(tx => ({
+        id: tx.transaction_id,
+        status: text(tx.status),
+        updated: number(tx.status_updated),
+        teams: Array.isArray(tx.roster_ids) ? tx.roster_ids.filter(Number.isInteger) : [],
+        adds: numericMap(tx.adds),
+        drops: numericMap(tx.drops),
+        picks: Array.isArray(tx.draft_picks) ? tx.draft_picks.filter(record).map(pick => ({
+          season: text(pick.season), round: integer(pick.round), from: integer(pick.previous_owner_id), to: integer(pick.owner_id),
+        })) : [],
+        budget: Array.isArray(tx.waiver_budget) ? tx.waiver_budget.filter(record).map(move => ({
+          amount: number(move.amount), from: integer(move.sender), to: integer(move.receiver),
+        })) : [],
+      })).sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0));
+    });
+    const players = {};
+    if (trades.some(trade => Object.keys(trade.adds).length || Object.keys(trade.drops).length)) {
+      const playerMap = await getPlayerMap();
+      for (const trade of trades) {
+        for (const playerId of [...Object.keys(trade.adds), ...Object.keys(trade.drops)]) {
+          if (Object.hasOwn(playerMap, playerId)) players[playerId] = playerMap[playerId].name;
+        }
+      }
+    }
+    return { trades, players };
+  }
+
   async function getPlayerMap() {
     if (playerCache && playerCache.expires > now()) return playerCache.value;
     if (playerFlight) return playerFlight;
@@ -293,5 +324,5 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
     });
   }
 
-  return Object.freeze({ getState, getUser, listUserLeagues, connectUser, getLeague, getUsers, getRosters, getMatchups, getPlayerMap, getLeagueSnapshot });
+  return Object.freeze({ getState, getUser, listUserLeagues, connectUser, getLeague, getUsers, getRosters, getMatchups, getTradeActivity, getPlayerMap, getLeagueSnapshot });
 }
