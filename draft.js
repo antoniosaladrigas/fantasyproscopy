@@ -1,3 +1,4 @@
+import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, groupLinks, scoringLinks } from './ranking-routes.js';
 
 const mockPath = '/football/mock-draft-simulator/settings/';
@@ -28,7 +29,7 @@ export function renderMockDraft() {
   return `<section class="page mock-draft">
     <header class="page-header"><h1>Draft Simulator</h1><a href="/draft/">Draft Wizard</a></header>
     <form class="card mock-settings">
-      <h2>Mock Draft Settings</h2>
+      <h2>Mock Draft Settings</h2><div class="mock-league-import"><button type="button" data-import-mock-league>Use Synced League Settings</button> <a href="/myleagues/league-sync/">Sync Your League</a><p id="mock-league-status" role="status"></p></div>
       <label>Teams <select name="teams">${[8,10,12,14].map(value => `<option${value === 12 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
       <label>Draft position <select name="seat"></select></label>
       <label>Rounds <select name="rounds">${[8,10,12,15,16].map(value => `<option${value === 15 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
@@ -57,7 +58,7 @@ export function bindMockDraft() {
   const form = document.querySelector('.mock-settings');
   const room = document.querySelector('.mock-room');
   const seatPicker = form.elements.seat;
-  const message = form.querySelector('[role="status"]');
+  const message = form.querySelector(':scope > [role="status"]');
   const search = room.querySelector('#mock-search');
   const list = room.querySelector('.mock-player-list');
   const board = room.querySelector('.mock-board');
@@ -110,6 +111,41 @@ export function bindMockDraft() {
   }
   form.elements.teams.addEventListener('change', seatOptions);
   seatOptions();
+  const importButton = form.querySelector('[data-import-mock-league]');
+  const leagueStatus = form.querySelector('#mock-league-status');
+  const connection = readConnectedLeague();
+  if (!connection) {
+    importButton.disabled = true;
+    leagueStatus.textContent = 'Sync a Sleeper league to import its settings.';
+  }
+  importButton.addEventListener('click', async () => {
+    const controls = [...form.elements].filter(control => !control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    leagueStatus.textContent = 'Loading synced league settings…';
+    try {
+      const snapshot = await loadConnectedLeagueSnapshot(connection);
+      if (!snapshot.rosters.some(roster => roster.ownerId === connection.userId || roster.coOwnerIds.includes(connection.userId))) {
+        throw new Error('Your roster was not found in this league.');
+      }
+      const { teamCount, scoringSettings, name } = snapshot.league;
+      const scoring = new Map([[0,'Standard'],[0.5,'Half PPR'],[1,'PPR']]).get(scoringSettings.rec ?? 0);
+      if (!Number.isInteger(teamCount) || teamCount < 4 || teamCount > 20 || !scoring) {
+        throw new Error('This league’s team count or reception scoring is outside the supported formats.');
+      }
+      const teamSelect = form.elements.teams;
+      if (![...teamSelect.options].some(option => Number(option.value) === teamCount)) {
+        teamSelect.add(new Option(teamCount, teamCount));
+      }
+      teamSelect.value = teamCount;
+      form.elements.scoring.value = scoring;
+      seatOptions();
+      leagueStatus.textContent = `${name} · ${teamCount} teams · ${scoring}. Choose a draft position and round count for practice.`;
+    } catch (error) {
+      leagueStatus.textContent = error.message || 'Unable to load league settings.';
+    } finally {
+      controls.forEach(control => { control.disabled = false; });
+    }
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const [standard] = groupLinks().find(([, label]) => label === 'Draft');
@@ -117,7 +153,7 @@ export function bindMockDraft() {
     const teams = Number(form.elements.teams.value);
     const seat = Number(seatPicker.value);
     const total = teams * Number(form.elements.rounds.value);
-    const controls = [...form.elements];
+    const controls = [...form.elements].filter(control => !control.disabled);
     controls.forEach(control => { control.disabled = true; });
     message.textContent = 'Loading live draft rankings…';
     try {
