@@ -1,4 +1,4 @@
-import { createRankingsProvider } from './providers/rankings.mjs';
+import { createExpertRankingsProvider, createRankingsProvider } from './providers/rankings.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ const root=new URL('./',import.meta.url);
 const assets=new Map([['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
 const publicFeed=createPublicFeedProvider(),sleeper=createSleeperProvider();
 const rankings=createRankingsProvider();
+const expertRankings=createExpertRankingsProvider(rankings);
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
@@ -18,8 +19,15 @@ async function api(req,res,url){
  const p=url.searchParams;inFlight++;
  try{
   if(url.pathname==='/api/rankings'){
+   const selected=p.get('experts');
+   if(selected!==null){
+    if(!/^\d{1,8}(,\d{1,8}){0,31}$/.test(selected))return sendJson(res,400,{error:'Select between 1 and 32 experts.'});
+    const data=await expertRankings(p.get('path'),[...new Set(selected.split(',').map(Number))]);
+    return data?sendJson(res,200,data):sendJson(res,400,{error:'Expert selection is unavailable for this page.'});
+   }
    const data=await rankings(p.get('path'));
-   return data?sendJson(res,200,data):sendJson(res,404,{error:'Unknown rankings page'});
+   if(data)return sendJson(res,200,{...data,expertList:data.expertList.map(({path,...expert})=>expert)});
+   return sendJson(res,404,{error:'Unknown rankings page'});
   }
   if(url.pathname==='/api/feed')return sendJson(res,200,await publicFeed());
   if(url.pathname==='/api/leagues/sleeper/state')return sendJson(res,200,await sleeper.getState());
