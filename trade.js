@@ -26,6 +26,7 @@ export function bindTradeAnalyzer(root, snapshot, own, teamName) {
   const result = root.querySelector('.trade-result-grid');
   let partner = teams[0];
   let ranks = new Map();
+  let market = new Map();
   let rankingStatus = 'Loading live rest-of-season ranks…';
   const away = new Set();
   const receive = new Set();
@@ -42,7 +43,9 @@ export function bindTradeAnalyzer(root, snapshot, own, teamName) {
       for (const id of selected) {
         const player = snapshot.players[id];
         const rank = ranks.get(playerKey(player));
-        list.append(element('li', player.name + ' · ' + (rank ? 'Overall ' + rank.rank + ' · ' + rank.positionRank : 'Unranked')));
+        const value = market.get(playerKey(player));
+        list.append(element('li', player.name + ' · ' + (rank ? 'Overall ' + rank.rank + ' · ' + rank.positionRank : 'Unranked') +
+          (value == null ? '' : ' · Market ' + value)));
       }
       const section = element('section');
       section.append(element('h3', title), list);
@@ -99,6 +102,16 @@ export function bindTradeAnalyzer(root, snapshot, own, teamName) {
 
   pickers.append(picker('Trade Away', own, away, false), picker('Trade For', partner, receive, true));
   const scoring = new Map([[0, 'Standard'], [0.5, 'Half PPR'], [1, 'PPR']]).get(snapshot.league.scoringSettings.rec ?? 0);
+  const marketFormat = { Standard: 'std', 'Half PPR': 'half-ppr', PPR: 'ppr' }[scoring];
+  if (marketFormat && snapshot.league.season === snapshot.state.season) {
+    fetch('/api/trade-market?' + new URLSearchParams({ format: marketFormat }), { signal: AbortSignal.timeout(14000) })
+      .then(async response => {
+        if (!response.ok) return;
+        const { players } = await response.json();
+        market = new Map(players.map(player => [playerKey(player), player.value]));
+        renderResult();
+      }).catch(() => {});
+  }
   const [standard] = groupLinks().find(([, label]) => label === 'Rest of Season');
   const path = scoringLinks(getRankingPage(standard)).find(([, label]) => label === scoring)?.[0];
   if (!path) {
