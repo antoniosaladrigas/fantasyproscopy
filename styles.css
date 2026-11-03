@@ -83,3 +83,14 @@
 }
 .matchup-stars { color: #c9cdd2; font-size: 14px; white-space: nowrap; }
 .matchup-stars > span { color: #2860c9; }
+#pick-ranking-experts { margin-top: 12px; padding: 8px 18px; border: 0; border-radius: 4px; }
+.ranking-experts-dialog { width: min(680px, calc(100% - 28px)); max-height: 88vh; border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.ranking-experts-dialog::backdrop { background: #10182788; }
+.ranking-experts-dialog header, .ranking-experts-dialog footer { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.ranking-experts-dialog h2 { margin: 0; font-size: 20px; }
+.ranking-experts-dialog p, .ranking-experts-dialog label { font-size: 13px; }
+.ranking-experts-dialog input[type="search"] { padding: 6px; margin-left: 4px; border: 1px solid var(--line); border-radius: 4px; }
+.ranking-experts-list { max-height: 40vh; overflow: auto; margin-top: 12px; border-block: 1px solid var(--line); }
+.ranking-experts-list label { display: grid; grid-template-columns: 20px 1fr 1fr auto; align-items: center; gap: 7px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.ranking-experts-dialog footer button, .ranking-experts-dialog header button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 5px; }
+.ranking-experts-dialog footer button:disabled { opacity: .5; }
