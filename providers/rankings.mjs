@@ -49,6 +49,8 @@ export function parseRankings(html) {
           matchupStars,
           grade: player.start_sit_grade,
           projectedPoints: player.r2p_pts,
+          gameStatus: player.player_game_status,
+          kickoff: Number(player.player_game_kickoff_ts) || null,
         };
       }),
   };
