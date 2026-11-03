@@ -84,7 +84,7 @@ export function bindLeagueView(){
   const roster=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));
   if(title)title.textContent=snapshot.league.name;if(team)team.textContent=rosterName(snapshot,roster);if(option)option.textContent=rosterName(snapshot,roster);
   const waiver=body.querySelector('[data-live-waiver]');
-  if(waiver&&roster)bindWaiverCentral(waiver,snapshot,connection.userId);
+  if(waiver&&roster)bindWaiverCentral(waiver,snapshot,connection.userId,roster);
   const advice=body.querySelector('[data-lineup-advice]');
   if(advice&&roster){
    try{
