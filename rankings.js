@@ -1,3 +1,4 @@
+import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
 
 const columns = {
@@ -56,6 +57,11 @@ export function renderRankings(route) {
         ${routePicker('Scoring', scoringLinks(page), page.scoring)}
         ${weekly ? '<label>View<select id="rankings-view"><option value="overview">Overview</option><option value="consensus">Consensus</option></select></label>' : ''}
         <label>My Leagues<button class="rankings-league" data-action="league">⟳ &nbsp; Select League ⌄</button></label>
+        <label>Availability<select id="rankings-availability" disabled>
+          <option value="all">All Players</option><option value="available">Available</option>
+          <option value="rostered">Rostered</option><option value="mine">My Team</option>
+        </select></label>
+        <p id="rankings-league-status" role="status"></p>
       </div>
       ${weekly ? `<nav class="rankings-position-links" aria-label="Weekly position">${links(positionLinks(page), page.position)}</nav>` : ''}
       <div class="rankings-filter">
@@ -94,11 +100,14 @@ export async function bindRankings(route) {
       dateStyle: 'medium', timeZone: 'America/New_York',
     }).format(data.updatedAt * 1000) : data.updated;
     document.querySelector('#rankings-title').textContent = `Consensus of ${data.experts} Experts - ${date}`;
+    const availability = document.querySelector('#rankings-availability');
+    let getOwnership = () => null;
     const render = () => {
       const selected = columns[view?.value ?? 'consensus'];
       const query = search.value.trim().toLowerCase();
       const players = data.players.filter(player =>
-        (!position || position.value === 'All' || player.position === position.value) && player.name.toLowerCase().includes(query));
+        (!position || position.value === 'All' || player.position === position.value) && player.name.toLowerCase().includes(query) &&
+        (availability.value === 'all' || matchesAvailability(getOwnership(player), availability.value)));
       head.replaceChildren(...selected.map(([, label]) => {
         const cell = document.createElement('th');
         cell.scope = 'col';
@@ -137,7 +146,7 @@ export async function bindRankings(route) {
         }
         return row;
       }));
-      status.textContent = `${players.length} players`;
+      status.textContent = `${players.length} ${players.length === 1 ? 'player' : 'players'}`;
     };
     const picker = document.querySelector('#pick-ranking-experts');
     if (picker && data.expertList.length) {
@@ -169,7 +178,9 @@ export async function bindRankings(route) {
       position.addEventListener('change', render);
     }
     view?.addEventListener('change', render);
+    availability.addEventListener('change', render);
     render();
+    bindAvailability(data.year, ownership => { getOwnership = ownership; render(); });
   } catch {
     status.textContent = 'Live rankings are temporarily unavailable. Reload to try again.';
   }
@@ -251,4 +262,68 @@ function openRankingExperts(experts, selection, apply) {
   document.body.append(dialog);
   dialog.showModal();
   search.focus();
+}
+
+const positionAliases = { DE: 'DL', DT: 'DL', NT: 'DL', CB: 'DB', S: 'DB', FS: 'DB', SS: 'DB', OLB: 'LB', ILB: 'LB', MLB: 'LB' };
+const teamAliases = { JAC: 'JAX', WSH: 'WAS', LA: 'LAR' };
+function playerKey(player) {
+  const position = player.position;
+  if (position === 'DST' || position === 'DEF') {
+    const team = player.team ?? player.id;
+    return typeof team === 'string' && /^[A-Z]{2,3}$/.test(team) ? 'DST:' + (teamAliases[team] ?? team) : null;
+  }
+  const name = player.name?.normalize('NFKD').toLowerCase()
+    .replace(/\p{Mark}/gu, '').replace(/[.'’]/g, '').replace(/[^a-z0-9]+/g, ' ')
+    .trim().replace(/ (jr|sr|ii|iii|iv)$/, '');
+  return name && position ? (positionAliases[position] ?? position) + ':' + name : null;
+}
+
+export function buildOwnership(snapshot, userId) {
+  const ownership = new Map();
+  let incomplete = false;
+  for (const roster of snapshot.rosters) {
+    const mine = roster.ownerId === userId || roster.coOwnerIds.includes(userId);
+    for (const id of new Set([...roster.playerIds, ...roster.reserveIds, ...roster.taxiIds])) {
+      const player = snapshot.players[id] ?? (/^[A-Z]{2,3}$/.test(id) ? { id, position: 'DST' } : {});
+      const key = playerKey(player);
+      if (!key) { incomplete = true; continue; }
+      if (mine || !ownership.has(key)) ownership.set(key, mine ? 'mine' : 'rostered');
+    }
+  }
+  return player => {
+    const key = playerKey(player);
+    return key ? ownership.get(key) ?? (incomplete ? null : 'available') : null;
+  };
+}
+
+function matchesAvailability(ownership, filter) {
+  return ownership === filter || (filter === 'rostered' && ownership === 'mine');
+}
+
+async function bindAvailability(year, onReady) {
+  const status = document.querySelector('#rankings-league-status');
+  const select = document.querySelector('#rankings-availability');
+  const button = document.querySelector('.rankings-league');
+  const connection = readConnectedLeague();
+  if (!connection) {
+    status.textContent = 'Sync a league to view player availability.';
+    return;
+  }
+  status.textContent = 'Loading league availability…';
+  try {
+    const snapshot = await loadConnectedLeagueSnapshot(connection);
+    if (String(snapshot.league.season) !== String(year)) {
+      status.textContent = 'Sync a league from this rankings season to view availability.';
+      return;
+    }
+    if (!snapshot.rosters.some(roster => roster.ownerId === connection.userId || roster.coOwnerIds.includes(connection.userId))) {
+      throw new Error('Your team was not found in this league.');
+    }
+    button.textContent = snapshot.league.name + ' ⌄';
+    select.disabled = false;
+    status.textContent = '';
+    onReady(buildOwnership(snapshot, connection.userId));
+  } catch {
+    status.textContent = 'League availability is temporarily unavailable.';
+  }
 }
