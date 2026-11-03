@@ -1,0 +1,108 @@
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const base = '/nfl/myplaybook/';
+const paths = { dashboard: base, start: base + 'start-sit-assistant.php', waiver: base + 'waiver-central.php' };
+const roster = [
+  ['QB','Caleb Williams','CHI','QB',9,90,'TB','Sun 8:20 PM',1],
+  ['RB','Chase Brown','CIN','RB',12,100,'@ATL','Sun 9:30 AM',5],
+  ['RB','Rhamondre Stevenson','NE','RB',14,80,'GB','Sun 4:25 PM',4],
+  ['WR',"Ja’Marr Chase",'CIN','WR',4,100,'@ATL','Sun 9:30 AM',5],
+  ['WR','Tee Higgins','CIN','WR',7,100,'@ATL','Sun 9:30 AM',5],
+  ['TE','Brock Bowers','LV','TE',1,100,'@SF','Sun 4:25 PM',1],
+  ['FLX','Christian Watson','GB','WR',9,100,'@NE','Sun 4:25 PM',5],
+  ['K','Will Reichard','MIN','K',3,100,'BUF','Mon 8:15 PM',1],
+  ['DST','Washington','WAS','DST',23,100,'LAR','Sun 1:00 PM',3],
+  ['BN','Jordan Love','GB','QB',11,10,'@NE','Sun 4:25 PM',2],
+  ['BN','Ashton Jeanty','LV','RB',17,20,'@SF','Sun 4:25 PM',1],
+  ['BN','Breece Hall','NYJ','RB',26,null,'@KC','Sun 1:00 PM',2],
+  ['BN','Braelon Allen','NYJ','RB',22,null,'@KC','Sun 1:00 PM',2],
+  ['BN','David Montgomery','HOU','RB',46,null,'@LAC','Sun 4:05 PM',5],
+  ['BN','Ollie Gordon II','MIA','RB',23,null,'DET','Sun 1:00 PM',4],
+  ['BN','Luther Burden III','CHI','WR',16,null,'TB','Sun 8:20 PM',2],
+  ['BN','Tucker Kraft','GB','TE',10,null,'@NE','Sun 4:25 PM',3]
+];
+const icons = {
+ home:'<path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/>',
+ feed:'<rect x="3" y="5" width="17" height="14" rx="3"/><path d="M6 2h11M7 9h9M7 13h5"/>',
+ playbook:'<path d="M5 3v13a5 5 0 0 0 10 0V7M11 7l4-4 4 4M2 6h6M5 3v6M17 14l5 5m0-5-5 5"/>',
+ rankings:'<circle cx="9" cy="6" r="3"/><circle cx="18" cy="8" r="2"/><path d="M2 21v-4a7 7 0 0 1 14 0v4M17 14a5 5 0 0 1 5 5v2"/>',
+ coach:'<path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>',
+ research:'<path d="M3 19V9h4v10M10 19V5h4v14M17 19V2h4v17"/>',
+ draft:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+ more:'<circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/>',
+ bookmark:'<path d="M5 3h14v19l-7-5-7 5z"/>'
+};
+const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.more}</svg>`;
+const groups = [
+ ['Lineup', [['My Team','my-team.php'],['Start/Sit Assistant','start-sit-assistant.php'],['Matchup','matchup.php'],['Auto-Pilot','auto-pilot.php'],['Who Should I Start?','/nfl/start/'],['Are They Playing?','are-they-playing.php'],['My Primer','my-primer.php']]],
+ ['Waiver', [['Waiver Central','waiver-central.php'],['Waiver Assistant','waiver-wire-analyzer.php'],['Top Available','available-players.php'],['Waivers Cheat Sheets','cheat-sheets.php'],['Free Agent Finder','free-agent-finder.php']]],
+ ['Trade', [['Trade Central','trade-central.php'],['Trade Analyzer','trade-analyzer.php'],['Trade Market Values','trade-market-values/'],['Cheat Sheets','cheat-sheets.php?taken=true'],['Trade Finder','trade-finder.php'],['Top Taken','taken-players.php']]],
+ ['League', [['League Analyzer','league-analyzer.php'],['Rate My Team','rate-my-team.php'],['The Post-Game','post-game.php'],['Settings','/nfl/myleagues/settings/'],['Transactions','league-transactions.php']]],
+ ['Other Tools', [['Multi-League Assistant','multi-league.php'],['Fantasy Rating Leaderboard','/fantasy-rating-leaderboard/'],['Fantasy Team Names','team-names/']]]
+];
+const route = location.pathname;
+const current = route === '/' ? 'home' : route === paths.dashboard ? 'dashboard' : route === paths.start ? 'start' : route === paths.waiver ? 'waiver' : 'missing';
+function escapeHtml(text) { return String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function sideLink(label, href) { const url = href.startsWith('/') ? href : base + href; return `<a class="side-link ${route === url ? 'active' : ''}" href="${url}" ${route === url ? 'aria-current="page"' : ''}>${label}</a>`; }
+function shell(content) {
+ const nav = [['home','Home','/'],['feed','Feed','/content-feed/'],['playbook','Playbook',base],['rankings','Rankings','/nfl/discover/rankings/'],['coach','Coach','/coach/'],['research','Research','/nfl/discover/research/'],['draft','Draft','/draft/'],['more','More','/nfl/discover/more/']];
+ return `<aside class="rail" aria-label="Primary site-wide"><a href="/" aria-label="FantasyPros homepage"><span class="fpmark">fp</span></a>${nav.map(([i,n,h])=>`<a href="${h}" class="${i==='playbook'?'active':''}">${icon(i)}<span>${n}</span></a>`).join('')}<a href="#" data-action="favorites" aria-label="Favorites">${icon('bookmark')}</a></aside>
+ <header class="topbar"><button class="menu-mobile" data-action="menu" aria-label="Toggle My Playbook navigation" aria-expanded="false">☰</button><a href="/coach/" class="coach-link"><span class="spark">✧</span>Coach</a><button class="search-button" data-action="search"><span>⌕ &nbsp; Search</span><kbd>ctrl + K</kbd></button><div class="account-area"><button data-action="notifications" aria-label="View your notifications">♧</button><button class="avatar" data-action="account" aria-label="Toggle account menu">FP</button></div></header>
+ <aside class="sidebar" aria-label="My Playbook"><button class="league-select" data-action="league"><span class="helmet">F</span><span><strong>Fantasy League</strong><small>My Team</small></span><span class="chevron">⌄</span></button><div class="section-title"><h2>My Playbook</h2><select aria-label="Sport"><option>NFL</option><option>MLB</option><option>NBA</option><option>NHL</option></select></div><nav class="side-scroll"><select class="team-picker" aria-label="Team"><option>My Team</option></select>${sideLink('Dashboard',base)}${groups.map(([name,links])=>`<details class="side-group" open><summary>${name}</summary>${links.map(([n,h])=>sideLink(n,h)).join('')}</details>`).join('')}</nav></aside>
+ <main id="main" class="workspace">${content}</main>`;
+}
+function radar() {
+ return `<svg class="radar" viewBox="0 0 300 290" role="img" aria-label="Power rankings: second overall"><g fill="#fdfdff" stroke="#eef0f7"><path d="M150 31 226 72 245 156 191 226 108 226 55 156 74 72Z"/><path d="M150 61 202 90 215 147 178 195 121 195 85 147 98 90Z"/><path d="M150 91 178 108 185 138 165 164 135 164 115 138 122 108Z"/></g><g stroke="#eef0f7"><path d="M150 130V31M150 130l76-58m-76 58 95 26m-95-26 41 96m-41-96-42 96m42-96-95 26m95-26L74 72"/></g><path d="M150 82 160 124 207 145 184 226 108 226 67 153 141 124Z" fill="#e5f1fb99" stroke="#4699dc"/><g fill="#6f777d" font-size="11" text-anchor="middle"><text x="150" y="20">QB</text><text x="239" y="69">RB</text><text x="263" y="160">WR</text><text x="204" y="249">TE</text><text x="95" y="249">FLEX</text><text x="35" y="160">K</text><text x="59" y="65">DST</text></g><text x="150" y="138" font-size="25" font-weight="600" text-anchor="middle" fill="#202326">2nd</text></svg>`;
+}
+function dashboard() { return `<div class="dashboard"><div class="dashboard-layout"><div><section class="metrics" aria-label="Team Metrics">${[['▥','Standings','5th','4–4'],['⊙','Avg. Points','131.9','↗ 4.9%'],['♜','Playoff Odds','92%','']].map(([i,l,v,s])=>`<div class="metric"><span class="metric-icon" aria-hidden="true">${i}</span><div><small>${l}</small><strong>${v}<span>${s}</span></strong></div></div>`).join('')}</section><section class="card"><div class="card-title"><h2>Matchup</h2><a href="${base}matchup.php">View Matchup</a></div><div class="matchup-week"><span>Week 9</span></div><div class="matchup-teams"><div class="team-summary"><span class="helmet">F</span><strong>My Team</strong><small>4–4</small></div><div class="projected"><strong>124.45</strong><small>Projected</small></div><span class="versus">vs</span><div class="projected"><strong>109.25</strong><small>Projected</small></div><div class="team-summary"><span class="helmet">F</span><strong>Opponent</strong><small>5–3</small></div></div><div class="odds"><span>66.4%</span><span class="odds-line" aria-hidden="true"><i></i><i></i></span><span>33.6%</span></div></section><div class="charts-bottom"><section class="card"><div class="card-title"><h2>Weekly Points</h2><span class="chart-legend"><span style="color:#2faf86">―</span> You &nbsp; ··· Median</span></div><svg class="linechart" viewBox="0 0 500 180" role="img" aria-label="Weekly points across weeks 4 through 8"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#30b88c" stop-opacity=".15"/><stop offset="1" stop-color="#30b88c" stop-opacity=".02"/></linearGradient></defs><g stroke="#f1f3f5"><path d="M0 0H500M0 80H500M0 160H500"/></g><path d="M0 160C60 100 100 40 155 120S260 153 315 135 430 90 500 50V180H0Z" fill="url(#area)"/><path d="M0 160C60 100 100 40 155 120S260 153 315 135 430 90 500 50" fill="none" stroke="#30b88c" stroke-width="2"/><path d="M0 150C80 80 105 85 160 130S250 150 310 140 410 128 500 150" fill="none" stroke="#cad9d6" stroke-width="2" stroke-dasharray="6 6"/></svg><div class="chart-labels"><span>Wk 4</span><span>Wk 5</span><span>Wk 6</span><span>Wk 7</span><span>Wk 8</span></div></section><section class="card accuracy-card"><h2>Start/Sit Accuracy</h2><div class="accuracy-ring"><strong>93<span style="font-size:18px">%</span></strong><small>Accurate</small></div><p class="up">↗ 17.6% since last wk</p></section></div><section class="card"><div class="card-title"><h2>Expert Suggestions</h2><a href="${paths.start}">View Optimal Lineup</a></div><div class="toolbar" role="tablist" aria-label="Expert Suggestions"><button role="tab" aria-selected="true" data-tab="Lineup">Lineup</button><button role="tab" aria-selected="false" data-tab="Waiver">Waiver</button><button role="tab" aria-selected="false" data-tab="Trade">Trade</button></div><div id="suggestion-content" role="tabpanel"><h3>Lineup Suggestions</h3><p>Start Caleb Williams over Jordan Love.</p><a href="${paths.start}">View Start/Sit Assistant →</a></div></section></div><aside class="dashboard-right"><section class="card"><div class="card-title"><h2>Power Rankings</h2><a href="${base}league-analyzer.php">View Details</a></div>${radar()}</section></aside></div></div>`; }
+function playerRow(p) { const [position,name,team,playerPos,bye,vote,opponent,time,stars]=p; return `<tr><td class="${position==='BN'?'bench':''}">${position}</td><td><div class="player"><span class="player-circle" aria-hidden="true">${name.split(' ').map(w=>w[0]).slice(0,2).join('')}</span><span><a href="/nfl/players/${name.toLowerCase().replace(/[’']/g,'').replaceAll(' ','-')}.php">${name}</a><small>${team} - ${playerPos} &nbsp; ${bye}</small></span></div></td><td class="expert-vote ${vote>=80?'high':''}">${vote===null?'–':`${vote} <small>%</small>`}</td><td class="matchup-cell">${opponent}<small>${time}</small></td><td><span class="stars" role="img" aria-label="${stars} out of 5 stars">${'★'.repeat(stars)}<span style="color:#e1e5e9">${'★'.repeat(5-stars)}</span></span></td></tr>`; }
+function playerTable(title, players) { return `<section class="table-panel"><h2>${title}</h2><table aria-label="${title}"><thead><tr><th scope="col">POS</th><th scope="col">PLAYERS</th><th scope="col">EXPERT %</th><th scope="col">WEEK 9</th><th scope="col">MATCHUP</th></tr></thead><tbody>${players.map(playerRow).join('')}</tbody></table></section>`; }
+function startSit() { return `<div class="page"><header class="page-header"><div><h1>Optimal Lineup</h1><p>Based on a poll of 10 experts</p></div><div class="toolbar"><label class="toggle"><input type="checkbox" id="edit-lineup"> Edit Lineup</label><label class="toggle"><input type="checkbox" id="multi-league"> Multi-League Mode</label><button data-action="experts">Pick Experts</button></div></header><div id="lineup-tables">${playerTable('Start these players',roster.filter(p=>p[0]!=='BN'))}${playerTable('Bench these players',roster.filter(p=>p[0]==='BN'))}</div></div>`; }
+function waiver() { return `<div class="page"><section class="card"><div class="card-title"><h2>WAIVER PLAN</h2><span>Week 9</span></div><h3>Upgrade to HOF</h3><p>Unlock with HOF</p><a class="primary" style="display:inline-block;padding:12px 20px;border-radius:6px" href="/premium/">Upgrade to Unlock</a></section><header class="page-header"><h1>Waiver Central</h1></header><section class="card"><div class="card-title"><h2>Position Ranks</h2><div class="toolbar"><button data-period="ROS" aria-pressed="true">ROS</button><button data-period="Week 9" aria-pressed="false">Week 9</button><button data-period="Dynasty" aria-pressed="false">Dynasty</button></div></div><div class="metrics" id="position-ranks">${['QB','RB','WR','TE','K','DST'].map((p,i)=>`<div><strong>${p} |</strong><p>${[2,3,1,1,2,10][i]} of 12</p></div>`).join('')}</div></section><section class="card"><h2>Top Waiver Targets for All Positions</h2><div class="toolbar" style="margin-top:20px" id="waiver-positions">${['Overall','QB','RB','WR','TE','K','DST'].map(p=>`<button data-position="${p}" aria-pressed="${p==='Overall'}">${p}</button>`).join('')}</div><div id="waiver-targets" class="tool-card"></div></section><section class="card"><h2>Waiver Suggestions</h2>${['Minnesota Vikings','Kansas City Chiefs','Houston Texans'].map((name,i)=>`<div class="side-group"><small>Suggestion #${i+1}</small><h3>Add ${name}</h3><p>Drop Washington Commanders</p></div>`).join('')}</section></div>`; }
+function home(){return `<div class="notice" id="consent">BY ACCESSING THIS SITE YOU AGREE TO OUR PRIVACY POLICY AND TERMS OF USE. <button data-action="consent">ACCEPT</button></div><main id="main"><section class="home"><header class="home-nav"><a href="/" class="wordmark">fantasypros</a><nav aria-label="Main navigation"><a href="${base}">My Playbook⌄</a><a href="/draft/">Draft Wizard⌄</a><a href="/nfl/discover/rankings/">Rankings⌄</a><a href="/nfl/discover/research/">Research⌄</a><a href="/nfl/discover/more/">···</a></nav><a class="primary" style="padding:12px 24px;border-radius:6px" href="${base}">My Playbook</a></header><div class="hero"><span class="hero-tag">🔵 &nbsp; Waiver Wire Planner</span><h1>Your Waiver<br>Wire Plan</h1><p>A complete, customized waiver plan tailored to each of your leagues.</p><a class="primary" href="${paths.waiver}">Get Your Waiver Plan &nbsp; →</a><small>Active FantasyPros users double their chances of winning their leagues.</small></div></section><section class="home-below"><div class="home-tools"><a href="${base}"><strong>My Playbook</strong><p>Your team dashboard, matchup, and expert suggestions.</p>View My Playbook →</a><a href="${paths.start}"><strong>Start/Sit Assistant</strong><p>Set your optimal lineup with expert advice.</p>View Optimal Lineup →</a><a href="${paths.waiver}"><strong>Waiver Central</strong><p>Explore waiver targets and position ranks.</p>View Waiver Central →</a></div></section></main>`;}
+const app=$('#app');
+app.innerHTML=current==='home'?home():shell(current==='dashboard'?dashboard():current==='start'?startSit():current==='waiver'?waiver():`<div class="page"><h1>Page unavailable</h1><a href="${base}">Return to My Playbook</a></div>`);
+document.title = (current==='home'?'FantasyPros':current==='start'?'Start Sit Assistant':current==='waiver'?'Waiver Central':'My Playbook - Dashboard')+' | FantasyPros';
+let previousFocus;
+function showDialog(title, content) {
+ previousFocus=document.activeElement;
+ const backdrop=document.createElement('div');backdrop.className='dialog-backdrop';
+ backdrop.innerHTML=`<section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><header><h2 id="dialog-title">${escapeHtml(title)}</h2><button data-action="close-dialog" aria-label="Close dialog">×</button></header>${content}</section>`;
+ document.body.append(backdrop);$('button',backdrop).focus();
+ backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeDialog();});
+}
+function closeDialog(){ $('.dialog-backdrop')?.remove();previousFocus?.focus(); }
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeDialog();
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchDialog();}
+ const dialog=$('.dialog');if(dialog&&e.key==='Tab'){
+  const controls=[...dialog.querySelectorAll('a,button,input,select,[tabindex="0"]')];const first=controls[0],last=controls.at(-1);
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+});
+function searchDialog(){showDialog('Search',`<input type="search" id="tool-search" placeholder="Search tools" aria-label="Search tools"><div id="search-results"></div>`);renderSearch('');$('#tool-search').focus();$('#tool-search').addEventListener('input',e=>renderSearch(e.target.value));}
+function renderSearch(query){const tools=[['Dashboard',base],...groups.flatMap(([,links])=>links.map(([n,h])=>[n,h.startsWith('/')?h:base+h]))];$('#search-results').innerHTML=tools.filter(([n])=>n.toLowerCase().includes(query.toLowerCase())).map(([n,h])=>`<a class="side-link" href="${h}">${n}</a>`).join('')||'<p class="empty">No tools found.</p>';}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-action]');if(!button)return;
+ const action=button.dataset.action;
+ if(action==='close-dialog')closeDialog();
+ if(action==='search')searchDialog();
+ if(action==='consent')$('#consent').hidden=true;
+ if(action==='menu'){const open=$('.sidebar').classList.toggle('open');button.setAttribute('aria-expanded',open);}
+ if(action==='league')showDialog('League Selector','<h3>Fantasy Leagues</h3><button class="league-select" data-action="close-dialog"><span class="helmet">F</span><span>Fantasy League<br><small>My Team</small></span></button>');
+ if(action==='notifications')showDialog('Notifications','<p class="empty">No new notifications.</p>');
+ if(action==='account')showDialog('My Account',`<a class="side-link" href="/accounts/settings/">My Account</a><a class="side-link" href="/premium/">Premium</a>`);
+ if(action==='favorites')showDialog('Favorites','<p class="empty">Your favorite tools will appear here.</p>');
+ if(action==='experts')showDialog('Pick Experts',`<p>Select experts for your lineup advice.</p>${['Pat Fitzmaurice','Derek Brown','Andrew Erickson','Joe Pisapia'].map(n=>`<label class="expert-choice"><input type="checkbox" checked> ${n}</label>`).join('')}<footer><button class="primary" data-action="close-dialog">Done</button></footer>`);
+});
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b===button));
+ const tab=button.dataset.tab;
+ $('#suggestion-content').innerHTML=tab==='Lineup'?`<h3>Lineup Suggestions</h3><p>Start Caleb Williams over Jordan Love.</p><a href="${paths.start}">View Start/Sit Assistant →</a>`:tab==='Waiver'?`<h3>Waiver Suggestions</h3><p>Add Minnesota Vikings. Drop Washington Commanders.</p><a href="${paths.waiver}">View Waiver Central →</a>`:`<h3>Trade Suggestions</h3><a href="${base}trade-central.php">View Trade Central →</a>`;
+}));
+$('#edit-lineup')?.addEventListener('change',e=>{showDialog('Edit Lineup','<p>Choose your lineup on the My Team page.</p><a class="side-link" href="'+base+'my-team.php">My Team →</a>');e.target.checked=false;});
+$('#multi-league')?.addEventListener('change',e=>{showDialog('Multi-League Mode','<p>Fantasy League — My Team</p>');e.target.checked=false;});
+const targets=[['T. Shough','NO','QB14','QB'],['M. Penix Jr.','ATL','QB16','QB'],['M. Willis','MIA','QB17','QB'],['A. Rodgers','PIT','QB18','QB']];
+function renderTargets(position){$('#waiver-targets').innerHTML=targets.filter(p=>position==='Overall'||p[3]===position).map(([name,team,rank])=>`<div class="side-group"><h3>${name} <small style="font-weight:400">${team} : ${rank}</small></h3></div>`).join('')||'<p class="empty">No available targets in this position.</p>';}
+if(current==='waiver')renderTargets('Overall');
+document.querySelectorAll('[data-position]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-position]').forEach(b=>b.setAttribute('aria-pressed',b===button));renderTargets(button.dataset.position);}));
+document.querySelectorAll('[data-period]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-period]').forEach(b=>b.setAttribute('aria-pressed',b===button));}));
