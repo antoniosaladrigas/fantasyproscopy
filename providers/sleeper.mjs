@@ -85,6 +85,7 @@ export function normalizeLeague(raw) {
   return {
     provider: 'sleeper', id: raw.league_id, name: text(raw.name) || 'Sleeper league', sport: 'nfl',
     season: raw.season, seasonType: text(raw.season_type), status: text(raw.status),
+    draftId: typeof raw.draft_id === 'string' && /^\d{1,25}$/.test(raw.draft_id) ? raw.draft_id : null,
     teamCount: integer(raw.total_rosters), rosterPositions: [...raw.roster_positions],
     scoringSettings: numericMap(raw.scoring_settings), settings: numericMap(raw.settings),
     avatarUrl: avatar(raw.avatar), previousLeagueId: typeof raw.previous_league_id === 'string' && /^\d{1,25}$/.test(raw.previous_league_id) ? raw.previous_league_id : null,
@@ -246,6 +247,23 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
     return raw.map(normalizeLeague);
   });
 
+  async function getLeagueDraft(leagueId) {
+    const league = await getLeague(leagueId);
+    if (!league.draftId) return null;
+    return request(`/draft/${league.draftId}`, raw => {
+      if (raw == null) return null;
+      if (!record(raw) || raw.league_id !== league.id || raw.season !== league.season) throw malformed('draft');
+      return {
+        type: text(raw.type),
+        teams: integer(raw.settings?.teams),
+        rounds: integer(raw.settings?.rounds),
+        order: numericMap(raw.draft_order),
+        slots: numericMap(raw.slot_to_roster_id),
+        thirdRoundReversal: raw.settings?.reversal_round === 3,
+      };
+    });
+  }
+
   async function getTradeActivity(leagueId, selectedWeek) {
     const path = `/league/${id(leagueId)}/transactions/${week(selectedWeek)}`;
     const trades = await request(path, raw => {
@@ -324,5 +342,5 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
     });
   }
 
-  return Object.freeze({ getState, getUser, listUserLeagues, connectUser, getLeague, getUsers, getRosters, getMatchups, getTradeActivity, getPlayerMap, getLeagueSnapshot });
+  return Object.freeze({ getState, getUser, listUserLeagues, connectUser, getLeague, getUsers, getRosters, getMatchups, getLeagueDraft, getTradeActivity, getPlayerMap, getLeagueSnapshot });
 }
