@@ -32,6 +32,9 @@ async function api(req,res,url){
   if(url.pathname==='/api/feed')return sendJson(res,200,await publicFeed());
   if(url.pathname==='/api/leagues/sleeper/state')return sendJson(res,200,await sleeper.getState());
   if(url.pathname==='/api/leagues/sleeper/connect')return sendJson(res,200,await sleeper.connectUser({username:p.get('username')||'',season:p.get('season')||undefined}));
+  if(url.pathname==='/api/leagues/sleeper/trades'){
+   return sendJson(res,200,await sleeper.getTradeActivity(p.get('league_id')||'',Number(p.get('week'))));
+  }
   if(url.pathname==='/api/leagues/sleeper/snapshot'){
    const week=p.get('week');if(week!==null&&!/^\d{1,2}$/.test(week))return sendJson(res,400,{error:'Enter a valid week.'});
    return sendJson(res,200,await sleeper.getLeagueSnapshot({leagueId:p.get('league_id')||'',week:week===null?undefined:Number(week),includePlayers:p.get('players')!=='0'}));
