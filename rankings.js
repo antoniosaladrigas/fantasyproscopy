@@ -1,3 +1,4 @@
+import { playerKey } from './lineup-advice.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
 
@@ -262,20 +263,6 @@ function openRankingExperts(experts, selection, apply) {
   document.body.append(dialog);
   dialog.showModal();
   search.focus();
-}
-
-const positionAliases = { DE: 'DL', DT: 'DL', NT: 'DL', CB: 'DB', S: 'DB', FS: 'DB', SS: 'DB', OLB: 'LB', ILB: 'LB', MLB: 'LB' };
-const teamAliases = { JAC: 'JAX', WSH: 'WAS', LA: 'LAR' };
-function playerKey(player) {
-  const position = player.position;
-  if (position === 'DST' || position === 'DEF') {
-    const team = player.team ?? player.id;
-    return typeof team === 'string' && /^[A-Z]{2,3}$/.test(team) ? 'DST:' + (teamAliases[team] ?? team) : null;
-  }
-  const name = player.name?.normalize('NFKD').toLowerCase()
-    .replace(/\p{Mark}/gu, '').replace(/[.'’]/g, '').replace(/[^a-z0-9]+/g, ' ')
-    .trim().replace(/ (jr|sr|ii|iii|iv)$/, '');
-  return name && position ? (positionAliases[position] ?? position) + ':' + name : null;
 }
 
 export function buildOwnership(snapshot, userId) {
