@@ -1,4 +1,4 @@
-import { draftRankings } from '../ranking-routes.js';
+import { getRankingPage } from '../ranking-routes.js';
 
 const origin = 'https://www.fantasypros.com';
 
@@ -11,6 +11,7 @@ export function parseRankings(html) {
   }
   return {
     year: data.year,
+    week: Number(data.week) || null,
     experts: data.total_experts,
     updated: data.last_updated,
     players: data.players.filter(player => Number.isSafeInteger(player?.rank_ecr) && typeof player.player_name === 'string')
@@ -24,6 +25,9 @@ export function parseRankings(html) {
         worst: player.rank_max,
         average: player.rank_ave,
         deviation: player.rank_std,
+        opponent: player.player_opponent,
+        grade: player.start_sit_grade,
+        projectedPoints: player.r2p_pts,
       })),
   };
 }
@@ -31,7 +35,7 @@ export function parseRankings(html) {
 export function createRankingsProvider(fetcher = fetch) {
   const cache = new Map();
   return async function getRankings(path) {
-    if (!Object.hasOwn(draftRankings, path)) return null;
+    if (!getRankingPage(path)) return null;
     const cached = cache.get(path);
     if (cached && cached.expires > Date.now()) return cached.request;
     const request = (async () => {
