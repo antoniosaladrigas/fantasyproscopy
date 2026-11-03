@@ -1,6 +1,6 @@
 # FantasyPros reconstruction plan
 
-Status: discovery; application implementation has not started.
+Status: discovery and initial implementation; the reconstruction is incomplete.
 
 ## Objective
 
@@ -8,7 +8,7 @@ Reconstruct https://www.fantasypros.com/ with matching appearance and observed i
 
 ## Premium access
 
-On November 3, 2026, the signed-in browser reached the MVP 3-day trial checkout. The form requires a card. It states $0 due today, then $71.88 annually on November 6, 2026 unless canceled beforehand. No payment data was entered and the trial was not activated by the agent. Recheck checkout terms before activation.
+On November 3, 2026, the signed-in browser reached the MVP 3-day trial checkout. The form requires a card. It states $0 due today, then $71.88 annually on November 6, 2026 unless canceled beforehand. The agent entered no payment data. A later browser observation confirmed that the user completed checkout: MVP Yearly, $0 paid, renewal November 6, 2026.
 
 MVP is the initial inspection tier because it includes PRO tools plus live draft sync, keeper/dynasty support, and additional league management. The HOF tier also advertises non-DFS features (including Coach AI and Waiver Planner); inspect those access requirements separately rather than assuming MVP covers everything. DFS and betting features remain excluded regardless of tier.
 
@@ -21,13 +21,13 @@ For each premium tool, capture desktop/mobile layouts, empty state, populated st
 - [x] Resolve repository: antoniosaladrigas/fantasyproscopy (initially empty).
 - [x] Read the requested REA skill and browser workflow.
 - [x] Run REA public homepage capture, including DOM, accessibility tree, and screenshot.
-- [ ] Activate trial through user checkout; verify entitlement.
+- [x] Activate trial through user checkout; verify entitlement (receipt and populated premium pages observed).
 - [ ] Map public routes and shared navigation, including sport variants.
 - [ ] Inventory rankings, projections, research, player pages, news, articles, and draft tools.
 - [ ] Inspect My Playbook, start/sit, waivers, trades, league analysis, draft sync, and keeper/dynasty views.
 - [ ] Determine HOF-only non-DFS coverage and access.
 - [ ] Capture responsive layouts and interaction states per route family.
-- [ ] Implement the observed application in this repository.
+- [ ] Implement the observed application in this repository (initial dashboard, Start/Sit, Waiver Central, and public hero are on the reconstruction branch; remaining scope is open).
 - [ ] Verify route coverage, functionality, responsive layout, visual comparisons, and absence of DFS/betting surfaces.
 
 ## Evidence ledger
@@ -50,3 +50,17 @@ The active chat has no REA MCP tools. A workspace-local CLI is available through
 `rea doctor --client codex --json` confirms the Node runtime works and reports missing MCP registration. The successful CLI capture is independent of MCP registration. No global client configuration was changed. Do not describe the MCP server as connected.
 
 Sources: [REA skill](https://github.com/morluto/rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md), [FantasyPros plans](https://www.fantasypros.com/premium/), and the live signed-in trial checkout.
+
+## Authenticated discovery update
+
+The signed-in account already has a connected league. The populated dashboard, Start/Sit Assistant, Trade Analyzer, Waiver Central, and Coach entry screen were observed through the browser. No lineup, trade, or account subscription changes were submitted by the agent. Raw authenticated captures remain local and are not repository assets.
+
+- Dashboard: left icon rail, secondary My Playbook navigation, top search/Coach/account bar, metrics, matchup, power-rank radar, weekly points, accuracy, and expert suggestions. Betting sidebar entries, promotional banners, and betting widgets are excluded from the copy.
+- Start/Sit: Optimal Lineup heading, expert poll subtitle, Edit Lineup and Multi-League controls, Pick Experts, start/bench tables with position, player, expert percentage, week matchup and star rating. Initial results loaded; expert changes and lineup mutations remain unobserved.
+- Trade Analyzer: player selectors for both teams, ECR rows, Pick Experts, pending offers, image analysis entry. Trade submission/results remain unobserved.
+- Waiver Central: position ranks with ROS/Week/Dynasty controls, position-filtered targets, add/drop suggestions. Waiver Plan explicitly displays Upgrade to HOF despite active MVP access. Its interior remains unknown.
+- Coach: entry view, suggested prompts, football/baseball toggle, league selector, and 10 free messages remaining. No prompt was submitted; generated behavior remains unknown.
+
+## Initial implementation verification
+
+Node syntax checks pass for app.js and server.mjs. A local browser smoke check verified Dashboard rendering, no page-level desktop horizontal overflow, no DFS/betting links in the rendered Dashboard, tool search filtering/navigation, and Start/Sit with 9 starter rows and 8 bench rows. These are narrow checks, not proof of full route or functional coverage. The 390x844 Start/Sit render was captured with REA (evidence `ev_4f58b5e671d8f10d11c621dabae6eb3717479efdd85473a64dd40b02da6d3beb`); capture completed and its owned browser terminated. Responsive visual comparison against the source is still pending. README lists incomplete behavior and fixture-data limitations.
