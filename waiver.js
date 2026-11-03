@@ -1,4 +1,4 @@
-import { buildOwnership } from './lineup-advice.js';
+import { buildOwnership, playerKey } from './lineup-advice.js';
 import { getRankingPage, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
 
 const positions = ['QB', 'RB', 'WR', 'TE', 'K', 'DST'];
@@ -38,6 +38,7 @@ export function renderWaiverCentral(week) {
       <div class="waiver-target-list"></div>
       <p class="waiver-target-status" role="status"></p>
     </section>
+    <section><h2>Waiver Suggestions</h2><p>Each suggestion compares one available target with a bench player at the same position.</p><div class="waiver-suggestions"></div><p class="waiver-suggestion-status" role="status"></p></section>
   </div>`;
 }
 
@@ -55,7 +56,7 @@ export function selectPositionRows(players, position, ownership) {
   return [...mine, ...available].sort((a, b) => a.rank - b.rank);
 }
 
-export function bindWaiverCentral(root, snapshot, userId) {
+export function bindWaiverCentral(root, snapshot, userId, roster) {
   const scoring = new Map([[0, 'Standard'], [0.5, 'Half PPR'], [1, 'PPR']]).get(snapshot.league.scoringSettings.rec ?? 0);
   const ownership = buildOwnership(snapshot, userId);
   const rankCards = root.querySelector('.waiver-ranks');
@@ -132,8 +133,34 @@ export function bindWaiverCentral(root, snapshot, userId) {
   });
   showRanks('ros');
   targetStatus.textContent = 'Loading waiver targets…';
-  get(pathFor('Waiver Wire', scoring), true).then(players => {
+  const weeklyTargets = get(pathFor('Waiver Wire', scoring), true).then(players => {
     availableTargets = players.filter(player => ownership(player) === 'available');
     showTargets();
-  }).catch(() => { targetStatus.textContent = 'Waiver targets are unavailable for this league week.'; });
+    return availableTargets;
+  });
+  weeklyTargets.catch(() => { targetStatus.textContent = 'Waiver targets are unavailable for this league week.'; });
+  const suggestionStatus = root.querySelector('.waiver-suggestion-status');
+  suggestionStatus.textContent = 'Loading waiver suggestions…';
+  Promise.all([weeklyTargets, get(pathFor('Rest of Season', scoring))]).then(([targets, ranks]) => {
+    const suggestions = compareWaiverTargets(targets, ranks, roster.benchIds.map(id => snapshot.players[id]).filter(Boolean));
+    root.querySelector('.waiver-suggestions').replaceChildren(...suggestions.map(({ add, drop, gain }) => {
+      const card = element('article', '', 'waiver-target-card');
+      card.append(element('h3', 'Add ' + add.name), element('p', 'Drop ' + drop.name),
+        element('p', add.position + ' · ' + gain + ' places higher in overall rest-of-season consensus'));
+      return card;
+    }));
+    suggestionStatus.textContent = suggestions.length ? '' : 'No higher-ranked waiver targets match a ranked bench position.';
+  }).catch(() => { suggestionStatus.textContent = 'Waiver suggestions are unavailable.'; });
+}
+
+export function compareWaiverTargets(targets, rankings, bench) {
+  const ranked = new Map(rankings.map(player => [playerKey(player), player]));
+  const benchRanks = bench.map(player => ranked.get(playerKey(player))).filter(Boolean);
+  return targets.flatMap(target => {
+    const add = ranked.get(playerKey(target));
+    if (!add) return [];
+    const drop = benchRanks.filter(player => player.position === add.position && player.rank > add.rank)
+      .sort((a, b) => b.rank - a.rank)[0];
+    return drop ? [{ add, drop, gain: drop.rank - add.rank }] : [];
+  }).sort((a, b) => b.gain - a.gain).slice(0, 6);
 }
