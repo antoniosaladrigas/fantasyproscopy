@@ -1,4 +1,4 @@
-import { playerKey } from './lineup-advice.js';
+import { buildOwnership } from './lineup-advice.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
 
@@ -263,24 +263,6 @@ function openRankingExperts(experts, selection, apply) {
   document.body.append(dialog);
   dialog.showModal();
   search.focus();
-}
-
-export function buildOwnership(snapshot, userId) {
-  const ownership = new Map();
-  let incomplete = false;
-  for (const roster of snapshot.rosters) {
-    const mine = roster.ownerId === userId || roster.coOwnerIds.includes(userId);
-    for (const id of new Set([...roster.playerIds, ...roster.reserveIds, ...roster.taxiIds])) {
-      const player = snapshot.players[id] ?? (/^[A-Z]{2,3}$/.test(id) ? { id, position: 'DST' } : {});
-      const key = playerKey(player);
-      if (!key) { incomplete = true; continue; }
-      if (mine || !ownership.has(key)) ownership.set(key, mine ? 'mine' : 'rostered');
-    }
-  }
-  return player => {
-    const key = playerKey(player);
-    return key ? ownership.get(key) ?? (incomplete ? null : 'available') : null;
-  };
 }
 
 function matchesAvailability(ownership, filter) {
