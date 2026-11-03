@@ -208,3 +208,6 @@
 .mock-player-list > div { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px; border-bottom: 1px solid var(--line); }
 .mock-board { max-height: 28vh; list-style: none; padding-left: 0; }
 @media (max-width: 760px) { .draft-landing > header { padding-top: 28px; } .mock-room-columns { grid-template-columns: 1fr; } }
+.mock-league-import { flex-basis: 100%; }
+.mock-league-import a { font-size: 13px; margin-left: 6px; }
+.mock-league-import p { font-size: 12px; margin-top: 6px; }
