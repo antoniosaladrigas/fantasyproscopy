@@ -187,3 +187,24 @@
   .calendar-shell .rankings-consent, .calendar-actions { display: none; }
   .global-shell.calendar-shell .workspace { padding: 0 !important; }
 }
+.draft-landing > header { text-align: center; padding: 78px 0 24px; }
+.draft-landing h1 { font-size: clamp(30px,4vw,51px); line-height: 1.1; margin: 0 0 10px; }
+.draft-landing header p { font-size: 17px; margin: 10px 0; }
+.draft-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 14px 0 18px; }
+.draft-hero-actions a { min-width: 185px; padding: 11px 24px; border-radius: 6px; font-weight: 700; }
+.draft-hero-actions a:first-child { background: #338451; }
+.draft-landing img { width: min(100%,700px); height: auto; }
+.draft-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 12px; }
+.draft-tools a { color: inherit; padding: 16px; }
+.mock-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.mock-settings h2, .mock-settings p { flex-basis: 100%; margin: 0; }
+.mock-settings label { display: grid; gap: 6px; }
+.mock-settings select, .mock-room input, .mock-room button, .mock-settings button { min-height: 32px; border: 1px solid var(--line); border-radius: 5px; padding: 5px 9px; }
+.mock-settings[hidden], .mock-room[hidden] { display: none; }
+.mock-room-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; background: #101e38; color: white; border-radius: 8px; margin-bottom: 10px; }
+.mock-room-header h2, .mock-room-header p { margin: 0; }
+.mock-room-columns { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 12px; }
+.mock-player-list, .mock-board { max-height: 58vh; overflow: auto; }
+.mock-player-list > div { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px; border-bottom: 1px solid var(--line); }
+.mock-board { max-height: 28vh; list-style: none; padding-left: 0; }
+@media (max-width: 760px) { .draft-landing > header { padding-top: 28px; } .mock-room-columns { grid-template-columns: 1fr; } }
