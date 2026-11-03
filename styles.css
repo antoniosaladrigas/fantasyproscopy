@@ -120,3 +120,4 @@
 .waiver-mine { background: #d3e4fa; }
 .waiver-target-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(185px,1fr)); gap: 10px; }
 .waiver-target-card p { font-size: 12px; margin: 4px 0 0; }
+.waiver-suggestions { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 10px; }
