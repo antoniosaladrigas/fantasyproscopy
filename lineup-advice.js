@@ -73,3 +73,22 @@ export async function loadLineupAdvice(snapshot, roster, fetcher = fetch) {
   if (!projections.size) return { unavailable: 'Current player projections are unavailable.' };
   return { scoring, partial: matching.length !== routes.length, pivots: suggestBenchPivots(snapshot, roster, projections) };
 }
+export function buildOwnership(snapshot, userId) {
+  const ownership = new Map();
+  let incomplete = false;
+  for (const roster of snapshot.rosters) {
+    const mine = roster.ownerId === userId || roster.coOwnerIds.includes(userId);
+    for (const id of new Set([...roster.playerIds, ...roster.reserveIds, ...roster.taxiIds])) {
+      const player = snapshot.players[id] ?? (/^[A-Z]{2,3}$/.test(id) ? { id, position: 'DST' } : {});
+      const key = playerKey(player);
+      if (!key) { incomplete = true; continue; }
+      if (mine || !ownership.has(key)) ownership.set(key, mine ? 'mine' : 'rostered');
+    }
+  }
+  return player => {
+    const key = playerKey(player);
+    return key ? ownership.get(key) ?? (incomplete ? null : 'available') : null;
+  };
+}
+
+
