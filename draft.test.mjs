@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { snakeSeat } from './draft.js';
+import { applyDraftOrder, snakeSeat } from './draft.js';
 
 test('snake draft reverses the seat order each round', () => {
   assert.deepEqual(Array.from({ length: 12 }, (_, index) => snakeSeat(index, 4)), [1,2,3,4,4,3,2,1,1,2,3,4]);
   assert.equal(snakeSeat(21, 12), 3);
+});
+
+test('mock import uses the roster slot and preserves manual setup for unsupported drafts', () => {
+  const draft = {type:'snake', teams:10, rounds:13, order:{'20':5}, slots:{'4':1}};
+  assert.deepEqual(applyDraftOrder(draft,{id:1,ownerId:'20'},'30',10), {seat:4,rounds:13});
+  assert.deepEqual(applyDraftOrder({...draft,slots:{}},{id:1,ownerId:'20'},'30',10), {seat:5,rounds:13});
+  assert.deepEqual(applyDraftOrder({...draft,thirdRoundReversal:true},{id:1,ownerId:'20'},'30',10), {});
 });
