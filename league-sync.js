@@ -1,3 +1,4 @@
+import { bindTradeAnalyzer, renderTradeAnalyzer } from './trade.js';
 import { bindWaiverCentral, renderWaiverCentral } from './waiver.js';
 import { loadLineupAdvice } from './lineup-advice.js';
 
@@ -53,7 +54,7 @@ export function bindLeagueConnect(){
  });
 }
 export function renderLeagueView(kind){
- const title=({team:'My Team',dashboard:'My Playbook',start:'Start/Sit Assistant',waiver:'Waiver Central',matchup:'Matchup'})[kind]||'My Playbook';
+ const title=({team:'My Team',dashboard:'My Playbook',start:'Start/Sit Assistant',waiver:'Waiver Central',matchup:'Matchup',trade:'Trade Analyzer'})[kind]||'My Playbook';
  return `<div class="page live-league" data-league-view="${kind}"><header class="page-header"><h1>${title}</h1></header><div class="league-view-body">${readConnectedLeague()?'<p role="status">Loading your league…</p>':`<section class="card league-empty"><h2>Sync Your League</h2><p>Connect your league to see your team, matchup, and league tools.</p><a class="primary" href="${syncPath}">Sync Your League</a></section>`}</div></div>`;
 }
 function record(r){return r&&Number.isFinite(r.record.wins)&&Number.isFinite(r.record.losses)?`${r.record.wins}–${r.record.losses}${r.record.ties?'–'+r.record.ties:''}`:'—';}
@@ -71,6 +72,7 @@ function renderSnapshot(snapshot,connection,kind){
  const bench=teamTable(snapshot,'Bench',r.benchIds,[],own?.playerPoints);
  const weekPicker=`<label class="live-week">Week <select data-league-week aria-label="Matchup week">${!snapshot.week?'<option value="" selected>Choose a week</option>':''}${Array.from({length:18},(_,i)=>`<option value="${i+1}" ${snapshot.week===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>`;
  if(kind==='dashboard')return `${header}${stats}${matchupCard}<a class="primary live-team-link" href="${playbook}my-team.php">View My Team</a>`;
+ if(kind==='trade')return header+renderTradeAnalyzer();
  if(kind==='waiver')return `${header}${renderWaiverCentral(snapshot.week)}`;
  return `${header}${kind==='matchup'?weekPicker+matchupCard:''}${kind==='start'?'<section class="card live-lineup-advice" data-lineup-advice><h2>Start/Sit Recommendations</h2><p role="status">Loading weekly projections…</p></section>':''}${starters}${bench}${r.reserveIds.length?teamTable(snapshot,'Reserve',r.reserveIds,[],own?.playerPoints):''}${r.taxiIds.length?teamTable(snapshot,'Taxi Squad',r.taxiIds,[],own?.playerPoints):''}`;
 }
@@ -83,6 +85,8 @@ export function bindLeagueView(){
   const title=document.querySelector('.league-select strong'),team=document.querySelector('.league-select small'),option=document.querySelector('.team-picker option');
   const roster=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));
   if(title)title.textContent=snapshot.league.name;if(team)team.textContent=rosterName(snapshot,roster);if(option)option.textContent=rosterName(snapshot,roster);
+  const trade=body.querySelector('[data-trade-analyzer]');
+  if(trade&&roster)bindTradeAnalyzer(trade,snapshot,roster,team=>rosterName(snapshot,team));
   const waiver=body.querySelector('[data-live-waiver]');
   if(waiver&&roster)bindWaiverCentral(waiver,snapshot,connection.userId,roster);
   const advice=body.querySelector('[data-lineup-advice]');
