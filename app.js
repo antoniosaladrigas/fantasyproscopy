@@ -1,4 +1,4 @@
-import { draftRankings, rankingsHub } from './ranking-routes.js';
+import { getRankingPage, rankingsHub } from './ranking-routes.js';
 import { renderRankings, bindRankings } from './rankings.js';
 import { renderLeagueConnect, bindLeagueConnect, renderLeagueView, bindLeagueView, readConnectedLeague } from './league-sync.js';
 import { renderFeed, renderMemberHome, feedPromotion, featuredTools, bindCommunity } from './community.js';
@@ -46,7 +46,7 @@ const groups = [
 ];
 const route = location.pathname;
 const fixtureMode = new URLSearchParams(location.search).get('fixture')==='1';
-const current = route === rankingsHub || Object.hasOwn(draftRankings, route) ? 'rankings' : route === '/' ? (new URLSearchParams(location.search).get('view')==='member'?'memberhome':'home') : route === '/content-feed/' ? 'feed' : route === '/myleagues/league-sync/' ? 'sync' : route === base+'my-team.php' ? 'team' : route === base+'matchup.php' ? 'matchup' : route === paths.dashboard ? 'dashboard' : route === paths.start ? 'start' : route === paths.waiver ? 'waiver' : 'missing';
+const current = route === rankingsHub || getRankingPage(route) ? 'rankings' : route === '/' ? (new URLSearchParams(location.search).get('view')==='member'?'memberhome':'home') : route === '/content-feed/' ? 'feed' : route === '/myleagues/league-sync/' ? 'sync' : route === base+'my-team.php' ? 'team' : route === base+'matchup.php' ? 'matchup' : route === paths.dashboard ? 'dashboard' : route === paths.start ? 'start' : route === paths.waiver ? 'waiver' : 'missing';
 function escapeHtml(text) { return String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function sideLink(label, href) { const url = href.startsWith('/') ? href : base + href; return `<a class="side-link ${route === url ? 'active' : ''}" href="${url}" ${route === url ? 'aria-current="page"' : ''}>${label}</a>`; }
 function shell(content, global = false) {
