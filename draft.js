@@ -124,7 +124,8 @@ export function bindMockDraft() {
     leagueStatus.textContent = 'Loading synced league settings…';
     try {
       const snapshot = await loadConnectedLeagueSnapshot(connection);
-      if (!snapshot.rosters.some(roster => roster.ownerId === connection.userId || roster.coOwnerIds.includes(connection.userId))) {
+      const roster = snapshot.rosters.find(roster => roster.ownerId === connection.userId || roster.coOwnerIds.includes(connection.userId));
+      if (!roster) {
         throw new Error('Your roster was not found in this league.');
       }
       const { teamCount, scoringSettings, name } = snapshot.league;
@@ -139,7 +140,28 @@ export function bindMockDraft() {
       teamSelect.value = teamCount;
       form.elements.scoring.value = scoring;
       seatOptions();
-      leagueStatus.textContent = `${name} · ${teamCount} teams · ${scoring}. Choose a draft position and round count for practice.`;
+      let draft = null;
+      if (snapshot.league.draftId) {
+        try {
+          const response = await fetch('/api/leagues/sleeper/draft?' + new URLSearchParams({ league_id: connection.leagueId }),
+            { signal: AbortSignal.timeout(10000) });
+          if (response.ok) draft = await response.json();
+        } catch {
+          // League settings are still usable when draft details are unavailable.
+        }
+      }
+      const imported = applyDraftOrder(draft, roster, connection.userId, teamCount);
+      if (imported.seat) seatPicker.value = imported.seat;
+      if (imported.rounds) {
+        const roundPicker = form.elements.rounds;
+        if (![...roundPicker.options].some(option => Number(option.value) === imported.rounds)) {
+          roundPicker.add(new Option(imported.rounds, imported.rounds));
+        }
+        roundPicker.value = imported.rounds;
+      }
+      const details = [imported.seat && 'Pick ' + imported.seat, imported.rounds && imported.rounds + ' rounds'].filter(Boolean);
+      leagueStatus.textContent = [name, teamCount + ' teams', scoring, ...details].join(' · ') +
+        (imported.seat && imported.rounds ? '' : '. Choose any missing draft settings for practice.');
     } catch (error) {
       leagueStatus.textContent = error.message || 'Unable to load league settings.';
     } finally {
@@ -185,4 +207,14 @@ export function bindMockDraft() {
     message.textContent = '';
     form.elements.teams.focus();
   });
+}
+
+export function applyDraftOrder(draft, roster, userId, teamCount) {
+  if (draft?.type !== 'snake' || draft.teams !== teamCount || draft.thirdRoundReversal) return {};
+  const mappedSlot = Object.entries(draft.slots).find(([, rosterId]) => rosterId === roster.id)?.[0];
+  const seat = mappedSlot ? Number(mappedSlot) : draft.order[roster.ownerId] ?? draft.order[userId];
+  return {
+    seat: Number.isInteger(seat) && seat >= 1 && seat <= teamCount ? seat : null,
+    rounds: Number.isInteger(draft.rounds) && draft.rounds >= 1 && draft.rounds <= 30 ? draft.rounds : null,
+  };
 }
