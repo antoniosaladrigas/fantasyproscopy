@@ -1,3 +1,4 @@
+import { createProjectionsProvider } from './providers/projections.mjs';
 import { createMarketProvider } from './providers/market.mjs';
 import { createExpertRankingsProvider, createRankingsProvider } from './providers/rankings.mjs';
 import http from 'node:http';
@@ -6,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { createPublicFeedProvider } from './providers/public-feed.mjs';
 import { createSleeperProvider, SleeperError } from './providers/sleeper.mjs';
 const root=new URL('./',import.meta.url);
-const assets=new Map([['/market.js',['market.js','text/javascript']],['/trade.js',['trade.js','text/javascript']],['/waiver.js',['waiver.js','text/javascript']],['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+const assets=new Map([['/projections.js',['projections.js','text/javascript']],['/market.js',['market.js','text/javascript']],['/trade.js',['trade.js','text/javascript']],['/waiver.js',['waiver.js','text/javascript']],['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
 const publicFeed=createPublicFeedProvider(),sleeper=createSleeperProvider();
 const rankings=createRankingsProvider();
 const expertRankings=createExpertRankingsProvider(rankings);
 const market=createMarketProvider();
+const projections=createProjectionsProvider();
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
@@ -20,6 +22,10 @@ async function api(req,res,url){
  if(inFlight>=8)return sendJson(res,429,{error:'Too many requests. Try again shortly.'},{'Retry-After':'2'});
  const p=url.searchParams;inFlight++;
  try{
+  if(url.pathname==='/api/projections'){
+   const data=await projections(p.get('position'),p.get('period'),p.get('scoring'));
+   return data?sendJson(res,200,data):sendJson(res,404,{error:'Unknown projection format'});
+  }
   if(url.pathname==='/api/trade-market'){
    const data=await market(p.get('format'));
    return data?sendJson(res,200,data):sendJson(res,404,{error:'Unknown market format'});
