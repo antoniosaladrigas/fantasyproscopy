@@ -1,3 +1,5 @@
+import { loadLineupAdvice } from './lineup-advice.js';
+
 const connectionKey='fp-connected-league-v1';
 const syncPath='/myleagues/league-sync/';
 const playbook='/nfl/myplaybook/';
@@ -69,7 +71,7 @@ function renderSnapshot(snapshot,connection,kind){
  const weekPicker=`<label class="live-week">Week <select data-league-week aria-label="Matchup week">${!snapshot.week?'<option value="" selected>Choose a week</option>':''}${Array.from({length:18},(_,i)=>`<option value="${i+1}" ${snapshot.week===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>`;
  if(kind==='dashboard')return `${header}${stats}${matchupCard}<a class="primary live-team-link" href="${playbook}my-team.php">View My Team</a>`;
  if(kind==='waiver')return `${header}<section class="card"><h2>Waiver Central</h2><p>Waiver recommendations are not available for this league yet.</p></section>`;
- return `${header}${kind==='matchup'?weekPicker+matchupCard:''}${kind==='start'?'<p class="live-advice-note">Expert lineup recommendations are not available. Your current roster is shown below.</p>':''}${starters}${bench}${r.reserveIds.length?teamTable(snapshot,'Reserve',r.reserveIds,[],own?.playerPoints):''}${r.taxiIds.length?teamTable(snapshot,'Taxi Squad',r.taxiIds,[],own?.playerPoints):''}`;
+ return `${header}${kind==='matchup'?weekPicker+matchupCard:''}${kind==='start'?'<section class="card live-lineup-advice" data-lineup-advice><h2>Start/Sit Recommendations</h2><p role="status">Loading weekly projections…</p></section>':''}${starters}${bench}${r.reserveIds.length?teamTable(snapshot,'Reserve',r.reserveIds,[],own?.playerPoints):''}${r.taxiIds.length?teamTable(snapshot,'Taxi Squad',r.taxiIds,[],own?.playerPoints):''}`;
 }
 export function bindLeagueView(){
  const root=document.querySelector('[data-league-view]'),connection=readConnectedLeague();if(!root||!connection)return;
@@ -80,8 +82,28 @@ export function bindLeagueView(){
   const title=document.querySelector('.league-select strong'),team=document.querySelector('.league-select small'),option=document.querySelector('.team-picker option');
   const roster=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));
   if(title)title.textContent=snapshot.league.name;if(team)team.textContent=rosterName(snapshot,roster);if(option)option.textContent=rosterName(snapshot,roster);
+  const advice=body.querySelector('[data-lineup-advice]');
+  if(advice&&roster){
+   try{
+    const data=await loadLineupAdvice(snapshot,roster);
+    if(current===request)advice.innerHTML=renderLineupAdvice(data);
+   }catch{
+    if(current===request)advice.querySelector('[role="status"]').textContent='Weekly projections are temporarily unavailable.';
+   }
+  }
  }catch(err){if(current===request)body.innerHTML=`<section class="card"><p role="status">${esc(err.message||'Unable to load your league.')}</p><button data-refresh-league>Try again</button></section>`;}}
  body.addEventListener('click',e=>{if(e.target.closest('[data-refresh-league]'))load();});
  body.addEventListener('change',e=>{if(e.target.matches('[data-league-week]')){selectedWeek=e.target.value;load();}});
  load();
+}
+
+function renderLineupAdvice({ scoring, pivots, partial, unavailable }) {
+ const heading='<h2>Start/Sit Recommendations</h2>';
+ if(unavailable)return heading+`<p role="status">${esc(unavailable)}</p>`;
+ const note=`<p>FantasyPros ${esc(scoring)} projections. Each suggestion compares one eligible bench player with your current starter. League scoring bonuses may differ.</p>`;
+ const table=pivots.length?`<div class="rankings-table-wrap"><table aria-label="Projected lineup changes">
+  <thead><tr><th scope="col">Slot</th><th scope="col">Start</th><th scope="col">Sit</th><th scope="col">Projected Gain</th></tr></thead>
+  <tbody>${pivots.map(({slot,starter,alternative,current,projection})=>`<tr><td>${esc(slot)}</td><td><strong>${esc(alternative.name)}</strong> · ${format(projection.points)}</td><td>${esc(starter.name)} · ${format(current.points)}</td><td>+${format(projection.points-current.points)}</td></tr>`).join('')}</tbody></table></div>`:
+ '<p role="status">No higher-projected eligible bench players found among the available projections.</p>';
+ return heading+note+(partial?'<p>Some position projections are unavailable.</p>':'')+table;
 }
