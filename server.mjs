@@ -55,6 +55,7 @@ async function api(req,res,url){
   if(url.pathname==='/api/feed')return sendJson(res,200,await publicFeed());
   if(url.pathname==='/api/leagues/sleeper/state')return sendJson(res,200,await sleeper.getState());
   if(url.pathname==='/api/leagues/sleeper/connect')return sendJson(res,200,await sleeper.connectUser({username:p.get('username')||'',season:p.get('season')||undefined}));
+  if(url.pathname==='/api/leagues/sleeper/draft')return sendJson(res,200,await sleeper.getLeagueDraft(p.get('league_id')||''));
   if(url.pathname==='/api/leagues/sleeper/trades'){
    return sendJson(res,200,await sleeper.getTradeActivity(p.get('league_id')||'',Number(p.get('week'))));
   }
