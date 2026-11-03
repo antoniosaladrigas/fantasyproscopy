@@ -81,3 +81,5 @@
   .rankings-player-full { display: none; }
   .rankings-player-short { display: inline; }
 }
+.matchup-stars { color: #c9cdd2; font-size: 14px; white-space: nowrap; }
+.matchup-stars > span { color: #2860c9; }
