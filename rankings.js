@@ -48,6 +48,7 @@ export function renderRankings(route) {
     <header class="rankings-heading">
       <h1 id="rankings-heading">Fantasy Football${page ? ' ' + page.group : ''} Rankings</h1>
       ${page ? '<h2 id="rankings-title">Expert Consensus Rankings</h2>' : ''}
+      ${weekly ? '<button id="pick-ranking-experts" class="primary" disabled>Pick Experts</button>' : ''}
     </header>
     ${page ? `<section class="rankings-card">
       <div class="rankings-controls">
@@ -138,6 +139,29 @@ export async function bindRankings(route) {
       }));
       status.textContent = `${players.length} players`;
     };
+    const picker = document.querySelector('#pick-ranking-experts');
+    if (picker && data.expertList.length) {
+      const defaultTitle = document.querySelector('#rankings-title').textContent;
+      const defaultPlayers = data.players;
+      let selection = data.expertList.filter(expert => expert.included).map(expert => expert.id).slice(0, 32);
+      picker.disabled = false;
+      picker.addEventListener('click', () => openRankingExperts(data.expertList, selection, async ids => {
+        const title = document.querySelector('#rankings-title');
+        if (ids) {
+          const result = await fetch('/api/rankings?' + new URLSearchParams({ path: route, experts: ids.join(',') }));
+          if (!result.ok) throw new Error('Selected expert rankings are unavailable.');
+          const custom = await result.json();
+          data.players = custom.players;
+          title.textContent = `Rankings calculated from ${custom.experts} selected experts`;
+          selection = ids;
+        } else {
+          data.players = defaultPlayers;
+          title.textContent = defaultTitle;
+          selection = data.expertList.filter(expert => expert.included).map(expert => expert.id).slice(0, 32);
+        }
+        render();
+      }));
+    }
     search.disabled = false;
     search.addEventListener('input', render);
     if (position) {
@@ -149,4 +173,82 @@ export async function bindRankings(route) {
   } catch {
     status.textContent = 'Live rankings are temporarily unavailable. Reload to try again.';
   }
+}
+
+function openRankingExperts(experts, selection, apply) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ranking-experts-dialog';
+  dialog.setAttribute('aria-labelledby', 'ranking-experts-heading');
+  dialog.innerHTML = `<form method="dialog">
+    <header><h2 id="ranking-experts-heading">Pick Experts</h2><button value="cancel" aria-label="Close">×</button></header>
+    <p>Ranks are averaged across available public expert lists for players in the published consensus.</p>
+    <label>Search experts <input type="search" id="ranking-experts-search"></label>
+    <button type="button" data-clear>Clear selection</button><div class="ranking-experts-list"></div>
+    <p class="ranking-experts-status" role="status"></p>
+    <footer><button type="button" data-reset>Latest ECR</button><button value="cancel">Cancel</button>
+      <button class="primary" type="button" data-apply>Apply</button></footer>
+  </form>`;
+  const chosen = new Set(selection);
+  const list = dialog.querySelector('.ranking-experts-list');
+  const search = dialog.querySelector('input[type="search"]');
+  const status = dialog.querySelector('[role="status"]');
+  const applyButton = dialog.querySelector('[data-apply]');
+  const resetButton = dialog.querySelector('[data-reset]');
+  function updateCount() {
+    applyButton.disabled = chosen.size === 0 || chosen.size > 32;
+    status.textContent = `${chosen.size} selected · Choose up to 32 experts`;
+  }
+  function renderList() {
+    const query = search.value.trim().toLowerCase();
+    list.replaceChildren(...experts.filter(expert =>
+      `${expert.name} ${expert.site ?? ''}`.toLowerCase().includes(query)).map(expert => {
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = chosen.has(expert.id);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) chosen.add(expert.id);
+        else chosen.delete(expert.id);
+        updateCount();
+      });
+      const name = document.createElement('strong');
+      name.textContent = expert.name;
+      const site = document.createElement('span');
+      site.textContent = expert.site ?? '';
+      const updated = document.createElement('span');
+      updated.textContent = expert.updated ?? '';
+      label.append(checkbox, name, site, updated);
+      return label;
+    }));
+  }
+  async function update(ids) {
+    const form = dialog.querySelector('form');
+    const controls = [...form.elements].filter(control => !control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    status.textContent = 'Loading rankings…';
+    try {
+      await apply(ids);
+      dialog.close();
+    } catch (error) {
+      controls.forEach(control => { control.disabled = false; });
+      status.textContent = error.message || 'Selected expert rankings are unavailable.';
+    }
+  }
+  dialog.addEventListener('cancel', event => {
+    if (resetButton.disabled) event.preventDefault();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  search.addEventListener('input', renderList);
+  dialog.querySelector('[data-clear]').addEventListener('click', () => {
+    chosen.clear();
+    renderList();
+    updateCount();
+  });
+  applyButton.addEventListener('click', () => update([...chosen]));
+  resetButton.addEventListener('click', () => update(null));
+  renderList();
+  updateCount();
+  document.body.append(dialog);
+  dialog.showModal();
+  search.focus();
 }
