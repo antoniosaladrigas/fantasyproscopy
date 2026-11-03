@@ -3,7 +3,7 @@ import { getRankingPage, groupLinks, scoringLinks } from './ranking-routes.js';
 
 export function renderTradeAnalyzer() {
   return `<section data-trade-analyzer class="trade-analyzer">
-    <div class="trade-pickers"></div>
+    <div class="trade-toolbar"><button type="button" data-trade-activity>Trade Activity</button></div><div class="trade-pickers"></div>
     <section class="card trade-result"><h2>Trade Analysis</h2><p role="status">Select players on both teams to compare their rest-of-season ranks.</p><div class="trade-result-grid"></div></section>
   </section>`;
 }
@@ -15,6 +15,7 @@ function element(tag, text) {
 }
 
 export function bindTradeAnalyzer(root, snapshot, own, teamName) {
+  root.querySelector('[data-trade-activity]').addEventListener('click', () => openTradeActivity(snapshot, teamName));
   const teams = snapshot.rosters.filter(roster => roster.id !== own.id);
   const status = root.querySelector('[role="status"]');
   if (!teams.length) {
@@ -113,4 +114,67 @@ export function bindTradeAnalyzer(root, snapshot, own, teamName) {
       rankingStatus = '';
       root.dataset.ranksReady = 'true';
     }).catch(() => { rankingStatus = 'Live ranks are unavailable for this league season.'; }).finally(renderResult);
+}
+
+function openTradeActivity(snapshot, teamName) {
+  const dialog = element('dialog');
+  dialog.className = 'ranking-experts-dialog trade-activity-dialog';
+  dialog.setAttribute('aria-labelledby', 'trade-activity-title');
+  dialog.innerHTML = `<form method="dialog">
+    <header><h2 id="trade-activity-title">Trade Activity</h2><button aria-label="Close trade activity">×</button></header>
+    <p>League trades reported by Sleeper.</p>
+    <label>Week <select aria-label="Trade activity week"></select></label>
+    <p role="status"></p><div class="trade-activity-list"></div>
+  </form>`;
+  const select = dialog.querySelector('select');
+  const status = dialog.querySelector('[role="status"]');
+  const list = dialog.querySelector('.trade-activity-list');
+  const names = new Map(snapshot.rosters.map(roster => [roster.id, teamName(roster)]));
+  const name = id => names.get(id) ?? 'Team ' + id;
+  for (let week = 1; week <= Math.max(18, snapshot.week ?? 1); week++) {
+    const option = element('option', String(week));
+    option.value = week;
+    option.selected = week === (snapshot.week ?? 1);
+    select.append(option);
+  }
+  let request = 0;
+  async function load() {
+    const current = ++request;
+    status.textContent = 'Loading trades…';
+    list.replaceChildren();
+    try {
+      const query = new URLSearchParams({ league_id: snapshot.league.id, week: select.value });
+      const response = await fetch('/api/leagues/sleeper/trades?' + query, { signal: AbortSignal.timeout(14000) });
+      if (!response.ok) throw new Error('Trades unavailable');
+      const { trades, players } = await response.json();
+      if (!dialog.open || current !== request) return;
+      status.textContent = trades.length ? '' : 'No trades reported for this week.';
+      for (const trade of trades) {
+        const card = element('article');
+        card.append(element('h3', trade.teams.map(name).join(' · ') || 'League trade'));
+        card.append(element('p', trade.status ?? 'Status unavailable'));
+        const assets = element('ul');
+        for (const [playerId, team] of Object.entries(trade.adds)) {
+          const from = trade.drops[playerId];
+          assets.append(element('li', (players[playerId] || 'Player ' + playerId) +
+            (from ? ' from ' + name(from) : '') + ' to ' + name(team)));
+        }
+        for (const pick of trade.picks) {
+          assets.append(element('li', `${pick.season ?? ''} Round ${pick.round ?? '—'} pick from ${name(pick.from)} to ${name(pick.to)}`));
+        }
+        for (const move of trade.budget) {
+          assets.append(element('li', `$${move.amount ?? '—'} FAAB from ${name(move.from)} to ${name(move.to)}`));
+        }
+        card.append(assets);
+        list.append(card);
+      }
+    } catch {
+      if (dialog.open && current === request) status.textContent = 'Sleeper trade activity is temporarily unavailable.';
+    }
+  }
+  select.addEventListener('change', load);
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  load();
 }
