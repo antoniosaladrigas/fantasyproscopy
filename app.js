@@ -46,7 +46,7 @@ const groups = [
 ];
 const route = location.pathname;
 const fixtureMode = new URLSearchParams(location.search).get('fixture')==='1';
-const current = route === rankingsHub || getRankingPage(route) ? 'rankings' : route === '/' ? (new URLSearchParams(location.search).get('view')==='member'?'memberhome':'home') : route === '/content-feed/' ? 'feed' : route === '/myleagues/league-sync/' ? 'sync' : route === base+'my-team.php' ? 'team' : route === base+'matchup.php' ? 'matchup' : route === paths.dashboard ? 'dashboard' : route === paths.start ? 'start' : route === paths.waiver ? 'waiver' : 'missing';
+const current = route === rankingsHub || getRankingPage(route) ? 'rankings' : route === '/' ? (new URLSearchParams(location.search).get('view')==='member'?'memberhome':'home') : route === '/content-feed/' ? 'feed' : route === '/myleagues/league-sync/' ? 'sync' : route === base+'my-team.php' ? 'team' : route === base+'trade-analyzer.php' ? 'trade' : route === base+'matchup.php' ? 'matchup' : route === paths.dashboard ? 'dashboard' : route === paths.start ? 'start' : route === paths.waiver ? 'waiver' : 'missing';
 function escapeHtml(text) { return String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function sideLink(label, href) { const url = href.startsWith('/') ? href : base + href; return `<a class="side-link ${route === url ? 'active' : ''}" href="${url}" ${route === url ? 'aria-current="page"' : ''}>${label}</a>`; }
 function shell(content, global = false) {
@@ -65,7 +65,7 @@ function home(){return `<div class="notice" id="consent">BY ACCESSING THIS SITE 
 const app=$('#app');
 const mainContent = current==='rankings'?renderRankings(route):current==='memberhome'?renderMemberHome():current==='feed'?`<div class="standalone-feed">${feedPromotion()}<div class="public-feed-layout"><div>${renderFeed()}</div>${featuredTools()}</div></div>`:current==='sync'?renderLeagueConnect():
  current==='dashboard'&&fixtureMode?dashboard():current==='start'&&fixtureMode?renderStartSit(roster):current==='waiver'&&fixtureMode?waiver():
- ['dashboard','start','waiver','team','matchup'].includes(current)?renderLeagueView(current):`<div class="page"><h1>Page unavailable</h1><a href="${base}">Return to My Playbook</a></div>`;
+ ['dashboard','start','waiver','team','matchup','trade'].includes(current)?renderLeagueView(current):`<div class="page"><h1>Page unavailable</h1><a href="${base}">Return to My Playbook</a></div>`;
 app.innerHTML=current==='home'?home():shell(mainContent,['memberhome','feed','sync','rankings'].includes(current));
 document.title=({home:'FantasyPros',memberhome:'FantasyPros Home',feed:'Content Feed',sync:'League Sync',team:'My Team',matchup:'Matchup',start:'Start Sit Assistant',waiver:'Waiver Central',dashboard:'My Playbook - Dashboard'}[current]||'FantasyPros')+' | FantasyPros';
 if(current==='rankings')bindRankings(route);
