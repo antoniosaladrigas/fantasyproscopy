@@ -1,11 +1,39 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { createPublicFeedProvider } from './providers/public-feed.mjs';
+import { createSleeperProvider, SleeperError } from './providers/sleeper.mjs';
 const root=new URL('./',import.meta.url);
-const assets=new Map([['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+const assets=new Map([['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+const publicFeed=createPublicFeedProvider(),sleeper=createSleeperProvider();
+let inFlight=0;
+function sendJson(res,status,body,headers={}){
+ res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
+}
+async function api(req,res,url){
+ if(req.method!=='GET')return sendJson(res,405,{error:'Method not allowed'},{Allow:'GET'});
+ if(inFlight>=8)return sendJson(res,429,{error:'Too many requests. Try again shortly.'},{'Retry-After':'2'});
+ const p=url.searchParams;inFlight++;
+ try{
+  if(url.pathname==='/api/feed')return sendJson(res,200,await publicFeed());
+  if(url.pathname==='/api/leagues/sleeper/state')return sendJson(res,200,await sleeper.getState());
+  if(url.pathname==='/api/leagues/sleeper/connect')return sendJson(res,200,await sleeper.connectUser({username:p.get('username')||'',season:p.get('season')||undefined}));
+  if(url.pathname==='/api/leagues/sleeper/snapshot'){
+   const week=p.get('week');if(week!==null&&!/^\d{1,2}$/.test(week))return sendJson(res,400,{error:'Enter a valid week.'});
+   return sendJson(res,200,await sleeper.getLeagueSnapshot({leagueId:p.get('league_id')||'',week:week===null?undefined:Number(week),includePlayers:p.get('players')!=='0'}));
+  }
+  return sendJson(res,404,{error:'Not found'});
+ }catch(error){
+  if(error instanceof SleeperError)return sendJson(res,error.status,{error:error.message,code:error.code},error.retryAfter?{'Retry-After':String(error.retryAfter)}:{});
+  return sendJson(res,502,{error:'Live data is temporarily unavailable.'});
+ }finally{inFlight--;}
+}
 const server=http.createServer(async(req,res)=>{
- const pathname=new URL(req.url,'http://localhost').pathname;
+ let url;try{url=new URL(req.url,'http://localhost');}catch{return sendJson(res,400,{error:'Invalid request'});}
+ const pathname=url.pathname;
+ if(pathname.startsWith('/api/'))return api(req,res,url);
+ if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{Allow:'GET, HEAD'});return res.end();}
  const [file,type]=assets.get(pathname)||['index.html','text/html'];
- try{const body=await readFile(fileURLToPath(new URL(file,root)));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(body);}catch{res.writeHead(500);res.end('Unable to load application.');}
+ try{const body=await readFile(fileURLToPath(new URL(file,root)));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:body);}catch{res.writeHead(500);res.end('Unable to load application.');}
 });
 server.listen(Number(process.env.PORT||4173),'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+server.address().port));
