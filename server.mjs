@@ -1,4 +1,4 @@
-import { createProjectionsProvider } from './providers/projections.mjs';
+import { createPointsAllowedProvider, createProjectionsProvider } from './providers/projections.mjs';
 import { createMarketProvider } from './providers/market.mjs';
 import { createExpertRankingsProvider, createRankingsProvider } from './providers/rankings.mjs';
 import http from 'node:http';
@@ -13,6 +13,7 @@ const rankings=createRankingsProvider();
 const expertRankings=createExpertRankingsProvider(rankings);
 const market=createMarketProvider();
 const projections=createProjectionsProvider();
+const pointsAllowed=createPointsAllowedProvider();
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
@@ -22,6 +23,10 @@ async function api(req,res,url){
  if(inFlight>=8)return sendJson(res,429,{error:'Too many requests. Try again shortly.'},{'Retry-After':'2'});
  const p=url.searchParams;inFlight++;
  try{
+  if(url.pathname==='/api/points-allowed'){
+   const data=await pointsAllowed(p.get('year'));
+   return data?sendJson(res,200,data):sendJson(res,404,{error:'Unknown points allowed season'});
+  }
   if(url.pathname==='/api/projections'){
    const data=await projections(p.get('position'),p.get('period'),p.get('scoring'));
    return data?sendJson(res,200,data):sendJson(res,404,{error:'Unknown projection format'});
