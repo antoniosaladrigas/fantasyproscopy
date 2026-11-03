@@ -2,7 +2,7 @@ import { getRankingPage, groupLinks, positionLinks, scoringLinks } from './ranki
 
 const columns = {
   overview: [['rank','RK'], ['player','Player Name'],
-    ['opponent','OPP'], ['grade','START/SIT'], ['projectedPoints','PROJ. FPTS']],
+    ['opponent','OPP'], ['matchupStars','MATCHUP'], ['grade','START/SIT'], ['projectedPoints','PROJ. FPTS']],
   consensus: [['rank','RK'], ['name','Player Name'], ['team','TEAM'], ['positionRank','POS'],
     ['best','BEST'], ['worst','WORST'], ['average','AVG.'], ['deviation','STD DEV']],
 };
@@ -108,6 +108,17 @@ export async function bindRankings(route) {
         const row = document.createElement('tr');
         for (const [key] of selected) {
           const cell = row.insertCell();
+          if (key === 'matchupStars' && Number.isInteger(player.matchupStars)) {
+            const stars = document.createElement('span');
+            stars.className = 'matchup-stars';
+            stars.setAttribute('role', 'img');
+            stars.setAttribute('aria-label', `${player.matchupStars} out of 5 stars`);
+            const filled = document.createElement('span');
+            filled.textContent = '★'.repeat(player.matchupStars);
+            stars.append(filled, '★'.repeat(5 - player.matchupStars));
+            cell.append(stars);
+            continue;
+          }
           if (key !== 'player') {
             cell.textContent = player[key] ?? '—';
             continue;
