@@ -17,3 +17,10 @@
 @media(min-width:761px){.expert-dialog{margin-left:329px;max-width:min(750px,calc(100vw - 369px))}}
 .position-flx .slot-cell:before{background:#b28bdd}
 .switch>span{pointer-events:none}.switch input{z-index:1;scroll-margin-top:150px}
+.rankings-page nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.rankings-card { padding: 20px; }
+.rankings-card label { display: inline-flex; align-items: center; gap: 8px; margin: 0 12px 12px 0; }
+.rankings-table-wrap { overflow-x: auto; }
+.rankings-card table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.rankings-card th, .rankings-card td { padding: 10px; text-align: left; border-bottom: 1px solid #e7ebef; }
+.rankings-card th { background: #f5f7f9; }
