@@ -1,1 +1,11 @@
-{"name":"fantasyproscopy","private":true,"type":"module","scripts":{"dev":"node server.mjs","start":"node server.mjs","check":"node --check app.js && node --check server.mjs"}}
+{
+  "name": "fantasyproscopy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check app.js && node --check lineup.js && node --check server.mjs",
+    "test": "node --test lineup.test.mjs"
+  }
+}
