@@ -1,0 +1,152 @@
+import { getRankingPage, groupLinks, scoringLinks } from './ranking-routes.js';
+
+const mockPath = '/football/mock-draft-simulator/settings/';
+export function isDraftLanding(path) {
+  return path === '/draft/' || path === '/football/';
+}
+export function isMockDraft(path) {
+  return path === mockPath || path === '/football/mock-draft-simulator/';
+}
+
+export function renderDraftLanding() {
+  return `<section class="page draft-landing">
+    <header><h1>The Ultimate Cheat Code for Your Draft</h1><p>Get ready for fantasy football with Draft Wizard.</p>
+      <div class="draft-hero-actions"><a class="primary" href="/myleagues/league-sync/">Sync Your League</a><a class="primary" href="${mockPath}">Try a Mock Draft</a></div>
+      <p><a href="#draft-tools">View our Football Draft Software »</a></p>
+      <a href="${mockPath}"><img src="https://cdn.fantasypros.com/csw/images/dw_draftroom_nfl_2024_top.png" alt="Open Draft Simulator"></a>
+    </header>
+    <section id="draft-tools"><h2>Fantasy Football Draft Tools</h2><div class="draft-tools">
+      <a class="card" href="${mockPath}"><h3>Draft Simulator</h3><p>Practice a snake draft with live rankings.</p></a>
+      <a class="card" href="/nfl/rankings/consensus-cheatsheets.php"><h3>Draft Rankings</h3><p>Explore expert consensus rankings by scoring format.</p></a>
+      <a class="card" href="/nfl/projections/qb.php?week=draft"><h3>Draft Projections</h3><p>Compare preseason stat projections.</p></a>
+      <a class="card" href="/myleagues/league-sync/"><h3>Sync Your League</h3><p>Connect a Sleeper league to My Playbook.</p></a>
+    </div></section>
+  </section>`;
+}
+
+export function renderMockDraft() {
+  return `<section class="page mock-draft">
+    <header class="page-header"><h1>Draft Simulator</h1><a href="/draft/">Draft Wizard</a></header>
+    <form class="card mock-settings">
+      <h2>Mock Draft Settings</h2>
+      <label>Teams <select name="teams">${[8,10,12,14].map(value => `<option${value === 12 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
+      <label>Draft position <select name="seat"></select></label>
+      <label>Rounds <select name="rounds">${[8,10,12,15,16].map(value => `<option${value === 15 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
+      <label>Scoring <select name="scoring"><option>Standard</option><option selected>Half PPR</option><option>PPR</option></select></label>
+      <button class="primary" type="submit">Start Draft</button>
+      <p role="status"></p>
+    </form>
+    <section class="mock-room" hidden>
+      <header class="mock-room-header"><h2>Draft Room</h2><p role="status" id="mock-turn"></p><button type="button" data-new-draft>New Draft</button></header>
+      <div class="mock-room-columns">
+        <section class="card"><h2>Rankings</h2><label>Search players <input id="mock-search" type="search"></label>
+          <div class="mock-player-list"></div></section>
+        <section class="card"><h2>Your Team</h2><ol class="mock-roster"></ol><h2>Draft Board</h2><ol class="mock-board"></ol></section>
+      </div>
+    </section>
+  </section>`;
+}
+
+export function snakeSeat(pick, teams) {
+  const round = Math.floor(pick / teams);
+  const offset = pick % teams;
+  return round % 2 ? teams - offset : offset + 1;
+}
+
+export function bindMockDraft() {
+  const form = document.querySelector('.mock-settings');
+  const room = document.querySelector('.mock-room');
+  const seatPicker = form.elements.seat;
+  const message = form.querySelector('[role="status"]');
+  const search = room.querySelector('#mock-search');
+  const list = room.querySelector('.mock-player-list');
+  const board = room.querySelector('.mock-board');
+  const roster = room.querySelector('.mock-roster');
+  const turn = room.querySelector('#mock-turn');
+  let players = [];
+  let picks = [];
+  let settings;
+  const add = (parent, tag, value) => {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    parent.append(node);
+    return node;
+  };
+
+  function seatOptions() {
+    seatPicker.replaceChildren(...Array.from({ length: Number(form.elements.teams.value) },
+      (_, index) => new Option(index + 1, index + 1)));
+  }
+  function take(player) {
+    picks.push({ player, seat: snakeSeat(picks.length, settings.teams) });
+    players = players.filter(candidate => candidate.id !== player.id);
+  }
+  function advance() {
+    while (players.length && picks.length < settings.total && snakeSeat(picks.length, settings.teams) !== settings.seat) {
+      take(players[0]);
+    }
+  }
+  function render() {
+    const complete = picks.length >= settings.total || !players.length;
+    turn.textContent = complete ? 'Draft complete' : `You’re on the clock · Round ${Math.floor(picks.length / settings.teams) + 1} · Pick ${picks.length + 1}`;
+    list.replaceChildren();
+    const query = search.value.trim().toLowerCase();
+    if (!complete) {
+      for (const player of players.filter(player => player.name.toLowerCase().includes(query)).slice(0, 60)) {
+        const item = add(list, 'div', '');
+        add(item, 'span', `${player.rank}. ${player.name} · ${player.positionRank ?? player.position}`);
+        const button = add(item, 'button', 'Draft');
+        button.setAttribute('aria-label', 'Draft ' + player.name);
+        button.addEventListener('click', () => { take(player); advance(); render(); });
+      }
+    }
+    board.replaceChildren();
+    roster.replaceChildren();
+    for (const [index, pick] of picks.entries()) {
+      add(board, 'li', `${index + 1}. Team ${pick.seat} · ${pick.player.name}`);
+      if (pick.seat === settings.seat) add(roster, 'li', pick.player.name + ' · ' + pick.player.position);
+    }
+    board.scrollTop = board.scrollHeight;
+  }
+  form.elements.teams.addEventListener('change', seatOptions);
+  seatOptions();
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const [standard] = groupLinks().find(([, label]) => label === 'Draft');
+    const path = scoringLinks(getRankingPage(standard)).find(([, label]) => label === form.elements.scoring.value)[0];
+    const teams = Number(form.elements.teams.value);
+    const seat = Number(seatPicker.value);
+    const total = teams * Number(form.elements.rounds.value);
+    const controls = [...form.elements];
+    controls.forEach(control => { control.disabled = true; });
+    message.textContent = 'Loading live draft rankings…';
+    try {
+      const response = await fetch('/api/rankings?' + new URLSearchParams({ path }));
+      if (!response.ok) throw new Error('Draft rankings unavailable');
+      const data = await response.json();
+      const unique = new Map(data.players.filter(player => player.id != null && ['QB','RB','WR','TE','K','DST'].includes(player.position))
+        .map(player => [player.id, player]));
+      players = [...unique.values()].sort((a, b) => a.rank - b.rank);
+      if (players.length < total) throw new Error('Insufficient draft rankings');
+      settings = { teams, seat, total };
+      picks = [];
+      form.hidden = true;
+      room.hidden = false;
+      search.value = '';
+      advance();
+      render();
+      search.focus();
+    } catch {
+      message.textContent = 'Live draft rankings are temporarily unavailable.';
+    } finally {
+      controls.forEach(control => { control.disabled = false; });
+    }
+  });
+  search.addEventListener('input', render);
+  room.querySelector('[data-new-draft]').addEventListener('click', () => {
+    room.hidden = true;
+    form.hidden = false;
+    message.textContent = '';
+    form.elements.teams.focus();
+  });
+}
