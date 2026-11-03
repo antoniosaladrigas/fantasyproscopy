@@ -141,3 +141,5 @@
 .market-card th, .market-card td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .market-card th { font-size: 12px; background: #f5f7f9; }
 .market-card td { font-size: 13px; }
+.points-allowed-easy { background: #d1ece2; }
+.points-allowed-tough { background: #fbe0e3; }
