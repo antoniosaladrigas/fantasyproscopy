@@ -145,3 +145,13 @@
 .points-allowed-tough { background: #fbe0e3; }
 .calendar-page td:nth-child(n+3), .calendar-page th:nth-child(n+3) { text-align: center; }
 .calendar-page td small { display: block; font-size: 10px; }
+.calendar-page .rankings-filter button { padding: 7px 10px; min-height: 33px; border: 1px solid var(--line); background: white; border-radius: 5px; }
+.calendar-page th:first-child, .calendar-page td:first-child { position: sticky; left: 0; min-width: 50px; background: white; }
+.calendar-page th:nth-child(2), .calendar-page td:nth-child(2) { position: sticky; left: 50px; background: white; }
+@media print {
+  body:has(.calendar-page) .rail, body:has(.calendar-page) .topbar, .calendar-page nav, .calendar-page .rankings-filter { display: none; }
+  .global-shell:has(.calendar-page) .workspace { margin: 0; padding: 0; }
+  .calendar-page .rankings-table-wrap { overflow: visible; }
+  .calendar-page th, .calendar-page td { position: static !important; padding: 2px; font-size: 8px; }
+  .calendar-page td small { font-size: 7px; }
+}
