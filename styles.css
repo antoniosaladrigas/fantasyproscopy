@@ -97,3 +97,6 @@
 #rankings-league-status { flex-basis: 100%; margin: 0; font-size: 12px; }
 #rankings-league-status:empty { display: none; }
 .rankings-league { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-lineup-advice table { width: 100%; border-collapse: collapse; text-align: left; }
+.live-lineup-advice th, .live-lineup-advice td { padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.live-lineup-advice td:last-child { color: #187746; font-weight: 600; }
