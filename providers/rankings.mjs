@@ -14,10 +14,12 @@ export function parseRankings(html) {
     week: Number(data.week) || null,
     experts: data.total_experts,
     updated: data.last_updated,
+    updatedAt: Number(data.last_updated_ts) || null,
     players: data.players.filter(player => Number.isSafeInteger(player?.rank_ecr) && typeof player.player_name === 'string')
       .map(player => ({
         rank: player.rank_ecr,
         name: player.player_name,
+        shortName: player.player_short_name,
         team: player.player_team_id,
         position: player.player_position_id,
         positionRank: player.pos_rank,
