@@ -15,7 +15,7 @@ Open http://127.0.0.1:4173.
 - `/` is the public landing page and feed.
 - `/content-feed/` is the live feed with sport, content, order, density, and linked-roster filters over the available items.
 - `/?view=member` previews the member-home layout and its Dashboard, My Feed, Performance, and Tools tabs. The NFL catalog includes 224 observed non-DFS, non-betting entries.
-- `/nfl/discover/rankings/` links to live Standard, Half PPR, and PPR NFL draft consensus rankings with player search and position filtering.
+- `/nfl/discover/rankings/` links to live NFL weekly, rest-of-season, draft, dynasty, and waiver wire consensus rankings. Weekly pages include position tabs, available scoring formats, and an overview with opponents, start/sit grades, and projected points.
 - `/myleagues/league-sync/` supports Football → Sleeper → public username → league. After sync, My Team, My Playbook, and Matchup read the real roster and observed scores. No password is needed. The selected league reference stays in this browser.
 
 Default league views require a connection; they do not substitute fabricated recommendations or projections. Use `?fixture=1` on the My Playbook, Start/Sit, Waiver Central, or member-home route for an explicitly selected development reference with sample data. Live lineup submission and expert consensus are still pending.
@@ -30,6 +30,6 @@ The Sleeper adapter uses its documented read-only NFL API, bounds upstream reque
 
 Run `node --test` for feed extraction and exclusions, roster matching, tool filters, lineup swap eligibility, and Sleeper normalization/error coverage. Current verification includes live feed and Sleeper state HTTP checks, REA replay of feed filtering/density, and a complete browser sync → roster flow with a controlled Sleeper upstream fixture. The user’s real league was not queried during testing.
 
-The reconstruction uses the [REA skill](https://github.com/morluto/rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md); see [reconstruction plan](docs/reconstruction-plan.md) for evidence and limits. The active MVP trial enabled source discovery; Waiver Plan remains HOF-gated. Unfinished work includes account/auth flows, broader sports and league hosts, weekly and rest-of-season rankings, projections, and custom expert consensus, the remaining My Playbook and Draft Wizard routes, full feed interactions/pagination, HOF interiors, and visual comparison across the full site.
+The reconstruction uses the [REA skill](https://github.com/morluto/rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md); see [reconstruction plan](docs/reconstruction-plan.md) for evidence and limits. The active MVP trial enabled source discovery; Waiver Plan remains HOF-gated. Unfinished work includes account/auth flows, broader sports and league hosts, standalone projections and custom expert consensus, the remaining My Playbook and Draft Wizard routes, full feed interactions/pagination, HOF interiors, and visual comparison across the full site.
 
 Do not commit private account captures, account cookies, credentials, or payment details.
