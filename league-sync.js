@@ -10,6 +10,9 @@ async function getJson(path,params={}){
  const query=new URLSearchParams(params),r=await fetch(path+(query.size?'?'+query:''),{signal:AbortSignal.timeout(25000)});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Unable to load your league.');return data;
 }
+export function loadConnectedLeagueSnapshot(connection) {
+ return getJson('/api/leagues/sleeper/snapshot',{league_id:connection.leagueId});
+}
 const states=['Sport','Site','Sync'];
 function steps(active){return `<nav class="sync-progress" aria-label="League sync steps">${states.map((name,i)=>`<button data-sync-step="${i}" aria-label="${name} step${i===active?', current step':i<active?', completed':''}" ${i>=active?'disabled':''} class="${i===active?'current':i<active?'completed':''}"></button>`).join('')}</nav>`;}
 function screen(state){
