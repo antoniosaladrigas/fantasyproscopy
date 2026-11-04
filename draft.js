@@ -34,7 +34,7 @@ export function renderMockDraft() {
       <label>Draft position <select name="seat"></select></label>
       <label>Rounds <select name="rounds">${[8,10,12,15,16].map(value => `<option${value === 15 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
       <label>Scoring <select name="scoring"><option>Standard</option><option selected>Half PPR</option><option>PPR</option></select></label>
-      <button class="primary" type="submit">Start Draft</button>
+      <label class="mock-reversal"><input type="checkbox" name="thirdRoundReversal"> Third-round reversal</label><button class="primary" type="submit">Start Draft</button>
       <p role="status"></p>
     </form>
     <section class="mock-room" hidden>
@@ -48,10 +48,11 @@ export function renderMockDraft() {
   </section>`;
 }
 
-export function snakeSeat(pick, teams) {
+export function snakeSeat(pick, teams, thirdRoundReversal = false) {
   const round = Math.floor(pick / teams);
   const offset = pick % teams;
-  return round % 2 ? teams - offset : offset + 1;
+  const directionRound = thirdRoundReversal && round >= 2 ? round - 1 : round;
+  return directionRound % 2 ? teams - offset : offset + 1;
 }
 
 export function bindMockDraft() {
@@ -79,11 +80,11 @@ export function bindMockDraft() {
       (_, index) => new Option(index + 1, index + 1)));
   }
   function take(player) {
-    picks.push({ player, seat: snakeSeat(picks.length, settings.teams) });
+    picks.push({ player, seat: snakeSeat(picks.length, settings.teams, settings.thirdRoundReversal) });
     players = players.filter(candidate => candidate.id !== player.id);
   }
   function advance() {
-    while (players.length && picks.length < settings.total && snakeSeat(picks.length, settings.teams) !== settings.seat) {
+    while (players.length && picks.length < settings.total && snakeSeat(picks.length, settings.teams, settings.thirdRoundReversal) !== settings.seat) {
       take(players[0]);
     }
   }
@@ -152,6 +153,7 @@ export function bindMockDraft() {
       }
       const imported = applyDraftOrder(draft, roster, connection.userId, teamCount);
       if (imported.seat) seatPicker.value = imported.seat;
+      if (imported.thirdRoundReversal !== undefined) form.elements.thirdRoundReversal.checked = imported.thirdRoundReversal;
       if (imported.rounds) {
         const roundPicker = form.elements.rounds;
         if (![...roundPicker.options].some(option => Number(option.value) === imported.rounds)) {
@@ -159,7 +161,8 @@ export function bindMockDraft() {
         }
         roundPicker.value = imported.rounds;
       }
-      const details = [imported.seat && 'Pick ' + imported.seat, imported.rounds && imported.rounds + ' rounds'].filter(Boolean);
+      const details = [imported.seat && 'Pick ' + imported.seat, imported.rounds && imported.rounds + ' rounds',
+        imported.thirdRoundReversal && 'Third-round reversal'].filter(Boolean);
       leagueStatus.textContent = [name, teamCount + ' teams', scoring, ...details].join(' · ') +
         (imported.seat && imported.rounds ? '' : '. Choose any missing draft settings for practice.');
     } catch (error) {
@@ -175,6 +178,7 @@ export function bindMockDraft() {
     const teams = Number(form.elements.teams.value);
     const seat = Number(seatPicker.value);
     const total = teams * Number(form.elements.rounds.value);
+    const thirdRoundReversal = form.elements.thirdRoundReversal.checked;
     const controls = [...form.elements].filter(control => !control.disabled);
     controls.forEach(control => { control.disabled = true; });
     message.textContent = 'Loading live draft rankings…';
@@ -186,7 +190,7 @@ export function bindMockDraft() {
         .map(player => [player.id, player]));
       players = [...unique.values()].sort((a, b) => a.rank - b.rank);
       if (players.length < total) throw new Error('Insufficient draft rankings');
-      settings = { teams, seat, total };
+      settings = { teams, seat, total, thirdRoundReversal };
       picks = [];
       form.hidden = true;
       room.hidden = false;
@@ -210,10 +214,11 @@ export function bindMockDraft() {
 }
 
 export function applyDraftOrder(draft, roster, userId, teamCount) {
-  if (draft?.type !== 'snake' || draft.teams !== teamCount || draft.thirdRoundReversal) return {};
+  if (draft?.type !== 'snake' || draft.teams !== teamCount) return {};
   const mappedSlot = Object.entries(draft.slots).find(([, rosterId]) => rosterId === roster.id)?.[0];
   const seat = mappedSlot ? Number(mappedSlot) : draft.order[roster.ownerId] ?? draft.order[userId];
   return {
+    thirdRoundReversal: draft.thirdRoundReversal === true,
     seat: Number.isInteger(seat) && seat >= 1 && seat <= teamCount ? seat : null,
     rounds: Number.isInteger(draft.rounds) && draft.rounds >= 1 && draft.rounds <= 30 ? draft.rounds : null,
   };
