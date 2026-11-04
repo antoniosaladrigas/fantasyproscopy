@@ -61,11 +61,27 @@ test('ESPN provider validates requests, shares in-flight reads and excludes cred
   const provider = createEspnProvider({ fetchImpl });
   await Promise.all([provider.getLeagueSnapshot({ leagueId: '10001', season: '2026' }), provider.getLeagueSnapshot({ leagueId: '10001', season: '2026' })]);
   assert.equal(calls.length, 2);
+  const views = new URL(calls.find(([url]) => url.includes('lm-api-reads'))[0]).searchParams.getAll('view');
+  assert.ok(views.includes('mRoster') && views.includes('mMatchupScore'));
+  assert.ok(!views.includes('mMatchup'));
   assert.ok(calls.every(([, options]) => !options.headers.cookie && !options.headers.authorization));
   assert.throws(() => validateEspnSelection('https://example.com/', '2026'), /league ID/);
   assert.throws(() => validateEspnSelection('10001', '2026', 0), /week/);
   const restricted = createEspnProvider({ fetchImpl: async () => new Response('{}', { status: 403 }) });
   await assert.rejects(restricted.getLeagueSnapshot({ leagueId: '10001', season: '2026' }), error => error.status === 403);
+});
+
+test('ESPN reads larger public leagues while keeping a bounded response', async () => {
+  const league = fixture();
+  league.extra = 'x'.repeat(5 * 1024 * 1024);
+  const teamData = { sports: [{ leagues: [{ teams: [] }] }] };
+  const fetchImpl = async url => new Response(JSON.stringify(url.includes('site.api.espn.com') ? teamData : league),
+    { headers: { 'Content-Type': 'application/json' } });
+  const snapshot = await createEspnProvider({ fetchImpl }).getLeagueSnapshot({ leagueId: '10001', season: '2026' });
+  assert.equal(snapshot.rosters.length, 2);
+  assert.equal(snapshot.extra, undefined);
+  league.extra = 'x'.repeat(17 * 1024 * 1024);
+  await assert.rejects(createEspnProvider({ fetchImpl }).getLeagueSnapshot({ leagueId: '10001', season: '2026' }), /too large/);
 });
 
 test('ESPN connection accepts a shared league URL without turning it into an upstream request', () => {
