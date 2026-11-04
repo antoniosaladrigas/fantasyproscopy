@@ -1,4 +1,5 @@
 import { buildOwnership } from './lineup-advice.js';
+import { adpHome, getAdpPage } from './adp-routes.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, getRankingsSport, rankingsHome, sportLinks, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
 
@@ -16,8 +17,9 @@ function links(entries, active) {
 }
 
 export function renderRankingsSidebar(route) {
+  const adp = getAdpPage(route);
   const current = getRankingPage(route);
-  const sport = getRankingsSport(route) ?? 'NFL';
+  const sport = adp?.sport ?? getRankingsSport(route) ?? 'NFL';
   const labels = {
     Weekly: 'Weekly Rankings',
     'Rest of Season': 'Rest of Season Rankings',
@@ -26,9 +28,10 @@ export function renderRankingsSidebar(route) {
     'Waiver Wire': 'Waiver Wire Rankings',
   };
   const list = groupLinks(sport);
-  const group = (title, names) => `<details class="side-group" ${names.includes(current?.group) || title === 'In-Season' ? 'open' : ''}>
+  const group = (title, names) => `<details class="side-group" ${names.includes(current?.group) || title === 'In-Season' || (adp && title === 'Draft') ? 'open' : ''}>
     <summary>${title}</summary>${list.filter(([,name]) => names.includes(name)).map(([url,name]) =>
       `<a class="side-link${name === current?.group ? ' active' : ''}" href="${url}">${labels[name]}</a>`).join('')}
+      ${title === 'Draft' ? `<a class="side-link${adp ? ' active' : ''}" href="${adpHome(sport)}">Average Draft Position (ADP)</a>` : ''}
   </details>`;
   return `<aside class="sidebar rankings-sidebar" aria-label="Rankings navigation">
     <div class="section-title"><h2>Rankings</h2>${routePicker('Sport', sportLinks(), sport)}</div>
