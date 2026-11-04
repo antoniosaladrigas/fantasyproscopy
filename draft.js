@@ -27,14 +27,31 @@ export function renderDraftLanding() {
 
 export function renderMockDraft() {
   return `<section class="page mock-draft">
-    <header class="page-header"><h1>Draft Simulator</h1><a href="/draft/">Draft Wizard</a></header>
-    <form class="card mock-settings">
-      <h2>Mock Draft Settings</h2><div class="mock-league-import"><button type="button" data-import-mock-league>Use Synced League Settings</button> <a href="/myleagues/league-sync/">Sync Your League</a><p id="mock-league-status" role="status"></p></div>
-      <label>Teams <select name="teams">${[8,10,12,14].map(value => `<option${value === 12 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
-      <label>Draft position <select name="seat"></select></label>
-      <label>Rounds <select name="rounds">${[8,10,12,15,16].map(value => `<option${value === 15 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
-      <label>Scoring <select name="scoring"><option>Standard</option><option selected>Half PPR</option><option>PPR</option></select></label>
-      <label class="mock-reversal"><input type="checkbox" name="thirdRoundReversal"> Third-round reversal</label><button class="primary" type="submit">Start Draft</button>
+    <form class="mock-settings">
+      <header class="mock-config-heading"><h1>Draft Configuration</h1><p>Customize your mock draft settings below</p></header>
+      <section class="mock-league-import" aria-labelledby="mock-import-heading">
+        <h2 id="mock-import-heading">Sync Your League Settings From</h2>
+        <button type="button" data-import-mock-league>Use Synced League Settings</button>
+        <a href="/myleagues/league-sync/">Sync Your League</a><p id="mock-league-status" role="status"></p>
+      </section>
+      <div class="mock-detail-groups">
+        <fieldset><legend>Scoring</legend>
+          ${['Standard', 'PPR', 'Half PPR'].map(scoring =>
+            `<label><input type="radio" name="scoring" value="${scoring}"${scoring === 'Half PPR' ? ' checked' : ''}> ${scoring}</label>`).join('')}
+        </fieldset>
+        <fieldset><legend>Draft Type</legend>
+          <label><input type="radio" name="draftType" value="snake" checked> Snake</label>
+          <label><input type="radio" name="draftType" value="linear"> Linear</label>
+          <label><input type="checkbox" name="thirdRoundReversal"> Third-round reversal</label>
+        </fieldset>
+      </div>
+      <div class="mock-detail-selects">
+        <label># of Teams <select name="teams">${[8,10,12,14].map(value => `<option${value === 12 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
+        <label>Draft Position <select name="seat"></select></label>
+        <button type="button" data-randomize-seat>Randomize</button>
+        <label>Rounds <select name="rounds">${[8,10,12,15,16].map(value => `<option${value === 15 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
+      </div>
+      <footer class="mock-config-actions"><a href="/draft/">Draft Wizard</a><button class="primary" type="submit">Start Draft</button></footer>
       <p role="status"></p>
     </form>
     <section class="mock-room" hidden>
@@ -79,12 +96,14 @@ export function bindMockDraft() {
     seatPicker.replaceChildren(...Array.from({ length: Number(form.elements.teams.value) },
       (_, index) => new Option(index + 1, index + 1)));
   }
+  const nextSeat = () => settings.type === 'linear' ? picks.length % settings.teams + 1
+    : snakeSeat(picks.length, settings.teams, settings.thirdRoundReversal);
   function take(player) {
-    picks.push({ player, seat: snakeSeat(picks.length, settings.teams, settings.thirdRoundReversal) });
+    picks.push({ player, seat: nextSeat() });
     players = players.filter(candidate => candidate.id !== player.id);
   }
   function advance() {
-    while (players.length && picks.length < settings.total && snakeSeat(picks.length, settings.teams, settings.thirdRoundReversal) !== settings.seat) {
+    while (players.length && picks.length < settings.total && nextSeat() !== settings.seat) {
       take(players[0]);
     }
   }
@@ -112,6 +131,12 @@ export function bindMockDraft() {
   }
   form.elements.teams.addEventListener('change', seatOptions);
   seatOptions();
+  const reversal = form.elements.thirdRoundReversal;
+  const updateReversal = () => { reversal.disabled = form.elements.draftType.value === 'linear'; };
+  for (const radio of form.elements.draftType) radio.addEventListener('change', updateReversal);
+  form.querySelector('[data-randomize-seat]').addEventListener('click', () => {
+    seatPicker.selectedIndex = Math.floor(Math.random() * seatPicker.options.length);
+  });
   const importButton = form.querySelector('[data-import-mock-league]');
   const leagueStatus = form.querySelector('#mock-league-status');
   const connection = readConnectedLeague();
@@ -153,6 +178,7 @@ export function bindMockDraft() {
       }
       const imported = applyDraftOrder(draft, roster, connection.userId, teamCount);
       if (imported.seat) seatPicker.value = imported.seat;
+      if (imported.type) form.elements.draftType.value = imported.type;
       if (imported.thirdRoundReversal !== undefined) form.elements.thirdRoundReversal.checked = imported.thirdRoundReversal;
       if (imported.rounds) {
         const roundPicker = form.elements.rounds;
@@ -169,6 +195,7 @@ export function bindMockDraft() {
       leagueStatus.textContent = error.message || 'Unable to load league settings.';
     } finally {
       controls.forEach(control => { control.disabled = false; });
+      updateReversal();
     }
   });
   form.addEventListener('submit', async event => {
@@ -178,7 +205,8 @@ export function bindMockDraft() {
     const teams = Number(form.elements.teams.value);
     const seat = Number(seatPicker.value);
     const total = teams * Number(form.elements.rounds.value);
-    const thirdRoundReversal = form.elements.thirdRoundReversal.checked;
+    const type = form.elements.draftType.value;
+    const thirdRoundReversal = type === 'snake' && reversal.checked;
     const controls = [...form.elements].filter(control => !control.disabled);
     controls.forEach(control => { control.disabled = true; });
     message.textContent = 'Loading live draft rankings…';
@@ -190,7 +218,7 @@ export function bindMockDraft() {
         .map(player => [player.id, player]));
       players = [...unique.values()].sort((a, b) => a.rank - b.rank);
       if (players.length < total) throw new Error('Insufficient draft rankings');
-      settings = { teams, seat, total, thirdRoundReversal };
+      settings = { teams, seat, total, type, thirdRoundReversal };
       picks = [];
       form.hidden = true;
       room.hidden = false;
@@ -202,6 +230,7 @@ export function bindMockDraft() {
       message.textContent = 'Live draft rankings are temporarily unavailable.';
     } finally {
       controls.forEach(control => { control.disabled = false; });
+      updateReversal();
     }
   });
   search.addEventListener('input', render);
@@ -214,11 +243,12 @@ export function bindMockDraft() {
 }
 
 export function applyDraftOrder(draft, roster, userId, teamCount) {
-  if (draft?.type !== 'snake' || draft.teams !== teamCount) return {};
+  if (!['snake','linear'].includes(draft?.type) || draft.teams !== teamCount) return {};
   const mappedSlot = Object.entries(draft.slots).find(([, rosterId]) => rosterId === roster.id)?.[0];
   const seat = mappedSlot ? Number(mappedSlot) : draft.order[roster.ownerId] ?? draft.order[userId];
   return {
-    thirdRoundReversal: draft.thirdRoundReversal === true,
+    type: draft.type,
+    thirdRoundReversal: draft.type === 'snake' && draft.thirdRoundReversal === true,
     seat: Number.isInteger(seat) && seat >= 1 && seat <= teamCount ? seat : null,
     rounds: Number.isInteger(draft.rounds) && draft.rounds >= 1 && draft.rounds <= 30 ? draft.rounds : null,
   };
