@@ -8,7 +8,7 @@ export function renderInjuries() {
         <label>Position <select id="injury-position" disabled><option value="">All Positions</option></select></label>
         <label>Status <select id="injury-status" disabled><option value="">All Statuses</option></select></label>
         <label>Search players <input type="search" id="injury-search" disabled></label>
-        <p id="injury-message" role="status">Loading live injury report…</p>
+        <a href="/nfl/injury-news.php">Latest Injury News</a><p id="injury-message" role="status">Loading live injury report…</p>
       </div>
       <div id="injury-groups"></div>
       <p><a href="https://www.fantasypros.com${injuryReportPath}">Source FantasyPros</a></p>
