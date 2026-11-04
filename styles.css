@@ -251,3 +251,31 @@
 .mock-board li { padding: 6px; border-bottom: 1px solid var(--line); font-size: 12px; }
 @media (max-width: 1000px) { .mock-room-columns { grid-template-columns: 1fr 1fr; } .mock-picks-panel { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .mock-room-columns { grid-template-columns: 1fr; } .mock-player-list { max-height: 34vh; } }
+.mock-grid-wrap { overflow: auto; max-height: 59vh; }
+.mock-grid-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mock-grid-wrap th, .mock-grid-wrap td { border: 1px solid var(--line); min-width: 88px; padding: 6px; }
+.mock-grid-wrap th:first-child { min-width: 48px; }
+.mock-grid-wrap th { background: #f0f4fa; }
+.mock-grid-wrap .mock-own-pick { background: #e3efff; }
+.global-shell:has(.mock-room:not([hidden])) > :is(.rail,.topbar) { display: none; }
+.global-shell:has(.mock-room:not([hidden])) .workspace { margin: 0; padding: 0; }
+.page.mock-draft:has(.mock-room:not([hidden])) { max-width: none; }
+.mock-room-header { border-radius: 0; min-height: 65px; margin: 0; padding-inline: 22px; }
+.mock-room-header h2 { display: flex; align-items: center; gap: 12px; font-size: 20px; }
+.mock-room-header label { margin-inline: auto; }
+.mock-room-header input { background: #2a3d5c; color: white; border-color: #64748a; border-radius: 20px; }
+.mock-room-columns { gap: 0; grid-template-columns: minmax(235px,300px) minmax(0,1fr); }
+.mock-room-columns:has(.mock-picks-panel:not([hidden])) { grid-template-columns: minmax(235px,300px) minmax(0,1fr) minmax(170px,220px); }
+.mock-room-columns > .card { border-radius: 0; margin: 0; min-height: calc(100vh - 65px); }
+.mock-picks-panel[hidden] { display: none; }
+.mock-player-list small, .mock-suggestions small { display: block; color: #526078; }
+.mock-suggestions > div { justify-content: flex-start; min-height: 92px; padding: 0 12px 0 0; overflow: hidden; }
+.mock-suggestions > div > img { background: #e7effb; width: 92px; height: 92px; object-fit: contain; }
+.mock-suggestions > div > span { margin-right: auto; }
+.mock-suggestions strong { font-size: 18px; }
+@media (max-width: 760px) {
+  .mock-room-header { padding: 10px; }
+  .mock-room-header label { margin: 0; }
+  .mock-room-columns, .mock-room-columns:has(.mock-picks-panel:not([hidden])) { grid-template-columns: 1fr; }
+  .mock-room-columns > .card { min-height: 0; }
+}
