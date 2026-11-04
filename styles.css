@@ -427,3 +427,7 @@
   .waiver-planner-heading h1 { font-size: 22px; }
   .waiver-planner-features > div { grid-template-columns: 1fr; }
 }
+
+.rankings-sidebar .section-title label{font-size:0}.rankings-sidebar .section-title select{font-size:12px;padding:7px;border:1px solid var(--line);border-radius:5px;background:white}.rankings-mobile-sport{display:none}@media(max-width:1020px){.rankings-mobile-sport{display:block;margin-bottom:12px}.rankings-mobile-sport label{font-size:12px}.rankings-mobile-sport select{margin-left:8px;padding:6px;border:1px solid var(--line);border-radius:5px;background:white}}
+
+.rankings-scoring-note{background:#f2f4f9;border-radius:16px;padding:20px;margin:0 20px 20px;max-width:570px;font-size:13px}.rankings-scoring-note p{margin:8px 0 0}@media(max-width:760px){.rankings-scoring-note{margin-inline:16px}}
