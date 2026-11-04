@@ -102,6 +102,7 @@ export function renderMockDraft() {
             <button type="button" data-draft-view="suggestions" aria-pressed="true">Suggestions</button>
             <button type="button" data-draft-view="sheets" aria-pressed="false">Cheat Sheets</button>
             <button type="button" data-draft-view="board" aria-pressed="false">Draft Board</button>
+            <button type="button" data-draft-view="results" aria-pressed="false" hidden>Draft Analysis</button>
           </nav>
           <div data-draft-panel="suggestions">
           <h2>Suggestions</h2>
@@ -117,6 +118,15 @@ export function renderMockDraft() {
               <label><input type="checkbox" id="mock-sheet-hide-drafted"> Hide Drafted</label>
             </div>
             <div class="mock-sheet-grid"></div>
+          </div>
+          <div data-draft-panel="results" hidden>
+            <h2>Draft Analysis</h2>
+            <p>Review your roster and compare each pick with the FantasyPros consensus rank used in this mock.</p>
+            <div class="mock-result-summary"></div>
+            <h3>Pick Analysis</h3>
+            <div class="mock-grid-wrap"><table class="mock-result-table" aria-label="Your draft picks">
+              <thead><tr><th scope="col">Pick</th><th scope="col">Player</th><th scope="col">Slot</th><th scope="col">ECR</th><th scope="col">Rank vs. Pick</th></tr></thead>
+              <tbody></tbody></table></div>
           </div>
           <div data-draft-panel="board" hidden><h2>Draft Board</h2><div class="mock-grid-wrap"></div></div>
         </section>
@@ -156,6 +166,7 @@ export function bindMockDraft() {
   const hideTiers = room.querySelector('#mock-sheet-hide-tiers');
   const hideDrafted = room.querySelector('#mock-sheet-hide-drafted');
   const autoDraft = room.querySelector('[data-auto-draft]');
+  const resultsButton = room.querySelector('[data-draft-view="results"]');
   const picksToggle = room.querySelector('[data-toggle-picks]');
   const picksPanel = room.querySelector('#mock-picks-panel');
   let activeView = 'suggestions';
@@ -251,6 +262,8 @@ export function bindMockDraft() {
   function render() {
     const complete = picks.length >= settings.total || !players.length;
     autoDraft.disabled = complete;
+    const showResults = complete && resultsButton.hidden;
+    resultsButton.hidden = !complete;
     turn.textContent = complete ? 'Draft complete' : `You’re on the clock · Round ${Math.floor(picks.length / settings.teams) + 1} · Pick ${picks.length + 1}`;
     list.replaceChildren();
     suggestions.replaceChildren();
@@ -285,6 +298,7 @@ export function bindMockDraft() {
     board.scrollTop = board.scrollHeight;
     if (activeView === 'board') renderGrid();
     if (activeView === 'sheets') renderSheets();
+    if (showResults) selectView('results');
   }
   form.elements.teams.addEventListener('change', seatOptions);
   seatOptions();
@@ -401,6 +415,7 @@ export function bindMockDraft() {
       selectList('rankings');
       sheetLimit.value = '20';
       hideTiers.checked = hideDrafted.checked = false;
+      resultsButton.hidden = true;
       selectView('suggestions');
       advance();
       render();
@@ -469,6 +484,31 @@ export function bindMockDraft() {
     sheets.replaceChildren(...columns);
   }
 
+  function renderResults() {
+    const own = picks.flatMap((pick, index) => pick.seat === settings.seat ? [{ player: pick.player, number: index + 1 }] : []);
+    const assigned = assignDraftRoster(own.map(pick => pick.player), settings.slots);
+    const starterSlots = settings.slots.filter(slot => slot !== 'BN').length;
+    const startersFilled = [...assigned.values()].filter(slot => slot !== 'BN').length;
+    const summary = room.querySelector('.mock-result-summary');
+    summary.replaceChildren();
+    for (const [label, value] of [['Players Drafted', own.length], ['Starter Slots Filled', startersFilled + ' / ' + starterSlots],
+      ['Unassigned Players', own.length - assigned.size]]) {
+      const metric = add(summary, 'div', '');
+      add(metric, 'strong', String(value));
+      add(metric, 'span', label);
+    }
+    const body = room.querySelector('.mock-result-table tbody');
+    body.replaceChildren();
+    for (const { player, number } of own) {
+      const row = body.insertRow();
+      const delta = number - player.rank;
+      const change = delta > 0 ? delta + ' later' : delta < 0 ? -delta + ' earlier' : 'At rank';
+      for (const value of [number, player.name, slotLabels[assigned.get(player)] ?? assigned.get(player) ?? 'Unassigned', player.rank, change]) {
+        row.insertCell().textContent = value;
+      }
+    }
+  }
+
   function selectView(view) {
     activeView = view;
     for (const button of room.querySelectorAll('[data-draft-view]')) {
@@ -477,6 +517,7 @@ export function bindMockDraft() {
     for (const panel of room.querySelectorAll('[data-draft-panel]')) panel.hidden = panel.dataset.draftPanel !== view;
     if (view === 'board') renderGrid();
     if (view === 'sheets') renderSheets();
+    if (view === 'results') renderResults();
   }
   for (const button of room.querySelectorAll('[data-draft-view]')) {
     button.addEventListener('click', () => selectView(button.dataset.draftView));
@@ -487,7 +528,7 @@ export function bindMockDraft() {
     picksToggle.textContent = picksPanel.hidden ? 'Show Picks' : 'Hide Picks';
   });
   for (const control of [sheetLimit, hideTiers, hideDrafted]) control.addEventListener('change', renderSheets);
-  autoDraft.addEventListener('click', () => { advance(true); render(); selectView('board'); });
+  autoDraft.addEventListener('click', () => { advance(true); render(); resultsButton.focus(); });
 
   function renderTeam() {
     const team = Number(teamPicker.value);
@@ -568,6 +609,8 @@ export function assignDraftRoster(players, slots) {
   const orderedSlots = [...slots].sort((a, b) => Number(a === 'BN') - Number(b === 'BN') ||
     Number(Boolean(slotEligibility[a])) - Number(Boolean(slotEligibility[b])));
   slots = orderedSlots;
-  for (const player of players) place(player, new Set());
+  // Place better-ranked players last so they can take a starter slot from a lower-ranked player.
+  const byRank = [...players].sort((a, b) => (b.rank ?? Infinity) - (a.rank ?? Infinity));
+  for (const player of byRank) place(player, new Set());
   return new Map(occupants.flatMap((player, index) => [[player, slots[index]]]));
 }
