@@ -2,6 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateSelectedRankings, parseExpertRanks, parseRankings } from './rankings.mjs';
 
+test('basketball and hockey text ranks are normalized and sport responses cannot cross routes', () => {
+  for (const sport of ['NBA', 'NHL']) {
+    const html = 'var ecrData = ' + JSON.stringify({ sport, year: '2026', players: [
+      { player_id: 100, rank_ecr: '2', player_name: 'Multi-position player', player_position_id: 'C', player_positions: 'C,F' },
+      { rank_ecr: '', player_name: 'Unranked' }, { rank_ecr: '2.5', player_name: 'Invalid' },
+    ] }) + ';\nvar adpData = [{"player_id":100,"rank_ecr":"5"}];';
+    const data = parseRankings(html, sport);
+    assert.equal(data.players.length, 1);
+    assert.equal(data.players[0].rank, 2);
+    assert.deepEqual(data.players[0].positions, ['C','F']);
+    assert.equal(data.players[0].adpDifference, 3);
+    assert.throws(() => parseRankings(html, 'NFL'), /Unexpected/);
+  }
+});
+
+test('baseball preserves primary position and all source eligibility', () => {
+  const data = parseRankings('var ecrData = ' + JSON.stringify({ sport: 'MLB', players: [
+    { rank_ecr: 1, player_name: 'Two-way player', primary_position: 'DH', position_id: 'SP,DH', player_positions: 'SP,DH' },
+  ] }) + ';', 'MLB');
+  assert.equal(data.players[0].position, 'DH');
+  assert.deepEqual(data.players[0].positions, ['SP','DH']);
+  assert.equal(data.players[0].adpDifference, null);
+});
+
 test('weekly matchup stars use the player team and position, with source rounding', () => {
   const players = [
     { rank_ecr: 1, player_name: 'Quarterback', player_team_id: 'CIN', player_opponent_id: 'ATL', player_position_id: 'QB' },
