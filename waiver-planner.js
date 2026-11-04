@@ -28,7 +28,7 @@ export function renderWaiverPlanner() {
       <section><h3>Built for Your League</h3><p>Plans account for roster, scoring, and waiver settings.</p></section>
     </div></section>
     <section class="waiver-planner-access"><h2>Your League Tools</h2>
-      <p>Use Waiver Central to compare live rankings and available players in your synced Sleeper league.</p>
+      <p>Use Waiver Central to compare live rankings and available players in your synced league.</p>
       <a class="primary" href="/nfl/myplaybook/waiver-central.php">Open Waiver Central</a>
       <a href="/myleagues/league-sync/">Sync Your League</a>
     </section>
