@@ -91,6 +91,7 @@ export function renderMockDraft() {
         <section class="card mock-suggestions-panel">
           <nav class="mock-room-tabs" aria-label="Draft views">
             <button type="button" data-draft-view="suggestions" aria-pressed="true">Suggestions</button>
+            <button type="button" data-draft-view="sheets" aria-pressed="false">Cheat Sheets</button>
             <button type="button" data-draft-view="board" aria-pressed="false">Draft Board</button>
           </nav>
           <div data-draft-panel="suggestions">
@@ -98,6 +99,16 @@ export function renderMockDraft() {
           <p class="mock-suggestion-note">Highest-ranked available players who fit your roster.</p>
           <div class="mock-suggestions"></div>
           <h2>Your Team</h2><ol class="mock-roster"></ol></div>
+          <div data-draft-panel="sheets" hidden>
+            <h2>Cheat Sheets</h2>
+            <div class="mock-sheet-controls">
+              <span id="mock-sheet-source">Latest FantasyPros ECR</span>
+              <label>Players <select id="mock-sheet-limit"><option value="20">Top 20</option><option value="40">Top 40</option><option value="60">Top 60</option></select></label>
+              <label><input type="checkbox" id="mock-sheet-hide-tiers"> Hide Tiers</label>
+              <label><input type="checkbox" id="mock-sheet-hide-drafted"> Hide Drafted</label>
+            </div>
+            <div class="mock-sheet-grid"></div>
+          </div>
           <div data-draft-panel="board" hidden><h2>Draft Board</h2><div class="mock-grid-wrap"></div></div>
         </section>
         <section class="card mock-picks-panel" id="mock-picks-panel" hidden><h2>Picks</h2><ol class="mock-board" aria-label="Draft Board"></ol></section>
@@ -128,6 +139,10 @@ export function bindMockDraft() {
   let activeList = 'rankings';
   const board = room.querySelector('.mock-board');
   const grid = room.querySelector('.mock-grid-wrap');
+  const sheets = room.querySelector('.mock-sheet-grid');
+  const sheetLimit = room.querySelector('#mock-sheet-limit');
+  const hideTiers = room.querySelector('#mock-sheet-hide-tiers');
+  const hideDrafted = room.querySelector('#mock-sheet-hide-drafted');
   const autoDraft = room.querySelector('[data-auto-draft]');
   const picksToggle = room.querySelector('[data-toggle-picks]');
   const picksPanel = room.querySelector('#mock-picks-panel');
@@ -246,6 +261,7 @@ export function bindMockDraft() {
     }
     board.scrollTop = board.scrollHeight;
     if (activeView === 'board') renderGrid();
+    if (activeView === 'sheets') renderSheets();
   }
   form.elements.teams.addEventListener('change', seatOptions);
   seatOptions();
@@ -347,7 +363,7 @@ export function bindMockDraft() {
         .map(player => [player.id, player]));
       players = [...unique.values()].sort((a, b) => a.rank - b.rank);
       if (players.length < total) throw new Error('Insufficient draft rankings');
-      settings = { teams, seat, total, slots, type, thirdRoundReversal };
+      settings = { teams, seat, total, slots, type, thirdRoundReversal, rankedPlayers: players };
       picks = [];
       form.hidden = true;
       room.hidden = false;
@@ -355,6 +371,8 @@ export function bindMockDraft() {
       positionFilter.value = 'All';
       queue.clear();
       selectList('rankings');
+      sheetLimit.value = '20';
+      hideTiers.checked = hideDrafted.checked = false;
       selectView('suggestions');
       advance();
       render();
@@ -389,6 +407,40 @@ export function bindMockDraft() {
     grid.replaceChildren(table);
   }
 
+  function renderSheets() {
+    const query = search.value.trim().toLowerCase();
+    const drafted = new Set(picks.map(pick => pick.player.id));
+    const eligible = settings.rankedPlayers.filter(player =>
+      (!hideDrafted.checked || !drafted.has(player.id)) && player.name.toLowerCase().includes(query));
+    const columns = ['Overall', 'QB', 'RB', 'WR', 'TE', 'K', 'DST'].map(position => {
+      const section = document.createElement('section');
+      add(section, 'h3', position);
+      const list = add(section, 'ul', '');
+      const rows = eligible.filter(player => position === 'Overall' || player.position === position).slice(0, Number(sheetLimit.value));
+      let tier = null;
+      for (const player of rows) {
+        if (!hideTiers.checked && player.tier && player.tier !== tier) {
+          const label = add(list, 'li', 'Tier ' + player.tier);
+          label.className = 'mock-sheet-tier';
+          if (position !== 'Overall') label.setAttribute('aria-label', 'Overall tier ' + player.tier);
+          tier = player.tier;
+        }
+        const row = add(list, 'li', '');
+        const rank = position === 'Overall' ? player.rank : player.positionRank;
+        add(row, 'small', String(rank ?? '—'));
+        add(row, 'strong', player.name);
+        add(row, 'small', player.team ?? '');
+        if (drafted.has(player.id)) {
+          row.className = 'mock-sheet-drafted';
+          add(row, 'span', 'Drafted').className = 'sr-only';
+        }
+      }
+      if (!rows.length) add(list, 'li', 'No matching players');
+      return section;
+    });
+    sheets.replaceChildren(...columns);
+  }
+
   function selectView(view) {
     activeView = view;
     for (const button of room.querySelectorAll('[data-draft-view]')) {
@@ -396,6 +448,7 @@ export function bindMockDraft() {
     }
     for (const panel of room.querySelectorAll('[data-draft-panel]')) panel.hidden = panel.dataset.draftPanel !== view;
     if (view === 'board') renderGrid();
+    if (view === 'sheets') renderSheets();
   }
   for (const button of room.querySelectorAll('[data-draft-view]')) {
     button.addEventListener('click', () => selectView(button.dataset.draftView));
@@ -405,6 +458,7 @@ export function bindMockDraft() {
     picksToggle.setAttribute('aria-expanded', String(!picksPanel.hidden));
     picksToggle.textContent = picksPanel.hidden ? 'Show Picks' : 'Hide Picks';
   });
+  for (const control of [sheetLimit, hideTiers, hideDrafted]) control.addEventListener('change', renderSheets);
   autoDraft.addEventListener('click', () => { advance(true); render(); selectView('board'); });
 
   function selectList(name) {
