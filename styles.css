@@ -297,3 +297,9 @@
 .mock-ranked-drafted { background: #e9edf3; color: #526078; }
 .mock-team-roster { list-style: none; padding: 0; max-height: 57vh; overflow: auto; }
 .mock-team-roster li { display: grid; grid-template-columns: 75px 1fr; gap: 6px; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 12px; }
+.mock-room-tabs button[hidden] { display: none; }
+.mock-result-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
+.mock-result-summary > div { display: grid; gap: 3px; flex: 1 1 145px; background: #f1f5fb; border-radius: 8px; padding: 12px; }
+.mock-result-summary strong { color: #075abb; font-size: 20px; }
+.mock-result-summary span { font-size: 12px; }
+.mock-result-table th, .mock-result-table td { text-align: left; }
