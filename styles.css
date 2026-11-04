@@ -211,3 +211,4 @@
 .mock-league-import { flex-basis: 100%; }
 .mock-league-import a { font-size: 13px; margin-left: 6px; }
 .mock-league-import p { font-size: 12px; margin-top: 6px; }
+.mock-settings label.mock-reversal { display: flex; align-items: center; min-height: 32px; }
