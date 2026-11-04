@@ -1,6 +1,8 @@
 import { buildOwnership } from './lineup-advice.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
-import { getRankingPage, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
+import { getRankingPage, getRankingsSport, rankingsHome, sportLinks, groupLinks, positionLinks, scoringLinks } from './ranking-routes.js';
+
+const sportNames = { NFL: 'Football', MLB: 'Baseball', NBA: 'Basketball', NHL: 'Hockey' };
 
 const columns = {
   overview: [['rank','RK'], ['player','Player Name'],
@@ -15,6 +17,7 @@ function links(entries, active) {
 
 export function renderRankingsSidebar(route) {
   const current = getRankingPage(route);
+  const sport = getRankingsSport(route) ?? 'NFL';
   const labels = {
     Weekly: 'Weekly Rankings',
     'Rest of Season': 'Rest of Season Rankings',
@@ -22,15 +25,15 @@ export function renderRankingsSidebar(route) {
     Dynasty: 'Dynasty Rankings',
     'Waiver Wire': 'Waiver Wire Rankings',
   };
-  const list = groupLinks();
+  const list = groupLinks(sport);
   const group = (title, names) => `<details class="side-group" ${names.includes(current?.group) || title === 'In-Season' ? 'open' : ''}>
     <summary>${title}</summary>${list.filter(([,name]) => names.includes(name)).map(([url,name]) =>
       `<a class="side-link${name === current?.group ? ' active' : ''}" href="${url}">${labels[name]}</a>`).join('')}
   </details>`;
   return `<aside class="sidebar rankings-sidebar" aria-label="Rankings navigation">
-    <div class="section-title"><h2>Rankings</h2><span>NFL</span></div>
+    <div class="section-title"><h2>Rankings</h2>${routePicker('Sport', sportLinks(), sport)}</div>
     <nav class="side-scroll">
-      <a class="side-link" href="/nfl/discover/rankings/">NFL Rankings Home</a>
+      <a class="side-link" href="${rankingsHome(sport)}">${sport} Rankings Home</a>
       ${group('In-Season', ['Weekly','Rest of Season','Waiver Wire'])}
       ${group('Dynasty', ['Dynasty'])}
       ${group('Draft', ['Draft'])}
@@ -45,29 +48,33 @@ function routePicker(label, entries, selected) {
 
 export function renderRankings(route) {
   const page = getRankingPage(route);
+  const sport = getRankingsSport(route) ?? 'NFL';
+  const football = sport === 'NFL';
   const weekly = page?.group === 'Weekly';
   return `<section class="page rankings-page">
     <header class="rankings-heading">
-      <h1 id="rankings-heading">Fantasy Football${page ? ' ' + page.group : ''} Rankings</h1>
+      <div class="rankings-mobile-sport">${routePicker('Sport', sportLinks(), sport)}</div>
+      <h1 id="rankings-heading">Fantasy ${sportNames[sport]}${page ? ' ' + page.group : ''} Rankings</h1>
       ${page ? '<h2 id="rankings-title">Expert Consensus Rankings</h2>' : ''}
       ${weekly ? '<button id="pick-ranking-experts" class="primary" disabled>Pick Experts</button>' : ''}
     </header>
+    ${sport === 'NBA' && page?.scoring === 'Roto/Categories' ? '<aside class="rankings-scoring-note"><strong>What is Roto/Categories scoring?</strong><p>Teams compete across individual statistical categories rather than one combined points total.</p></aside>' : ''}
     ${page ? `<section class="rankings-card">
       <div class="rankings-controls">
-        ${routePicker('Rankings', groupLinks(), page.group)}
-        ${routePicker('Scoring', scoringLinks(page), page.scoring)}
+        ${routePicker('Rankings', groupLinks(sport, page), page.group)}
+        ${sport === 'NHL' ? '' : routePicker('Scoring', scoringLinks(page), page.scoring)}
         ${weekly ? '<label>View<select id="rankings-view"><option value="overview">Overview</option><option value="consensus">Consensus</option></select></label>' : ''}
-        <label>My Leagues<button class="rankings-league" data-action="league">⟳ &nbsp; Select League ⌄</button></label>
+        <label>My Leagues<button class="rankings-league" data-action="league" ${football ? '' : 'disabled'}>⟳ &nbsp; Select League ⌄</button></label>
         <label>Availability<select id="rankings-availability" disabled>
           <option value="all">All Players</option><option value="available">Available</option>
           <option value="rostered">Rostered</option><option value="mine">My Team</option>
         </select></label>
         <p id="rankings-league-status" role="status"></p>
       </div>
-      ${weekly ? `<nav class="rankings-position-links" aria-label="Weekly position">${links(positionLinks(page), page.position)}</nav>` : ''}
+      ${weekly || !football ? `<nav class="rankings-position-links" aria-label="${weekly ? 'Weekly position' : 'Position'}">${links(positionLinks(page), page.position)}</nav>` : ''}
       <div class="rankings-filter">
         <label>Search players <input type="search" id="rankings-search" disabled></label>
-        ${weekly ? '' : `<label>Position <select id="rankings-position" disabled>${['All','QB','RB','WR','TE','K','DST'].map(position =>
+        ${weekly || !football ? '' : `<label>Position <select id="rankings-position" disabled>${['All','QB','RB','WR','TE','K','DST'].map(position =>
           `<option>${position}</option>`).join('')}</select></label>`}
         <p id="rankings-status" role="status">Loading live rankings…</p>
       </div>
@@ -75,7 +82,7 @@ export function renderRankings(route) {
         <thead><tr id="rankings-columns"></tr></thead><tbody id="rankings-rows"></tbody>
       </table></div>
       <p><a href="https://www.fantasypros.com${route}">Source FantasyPros</a></p>
-    </section>` : `<nav aria-label="Ranking type">${links(groupLinks())}</nav>`}
+    </section>` : `<nav aria-label="Ranking type">${links(groupLinks(sport))}</nav>`}
   </section>`;
 }
 
@@ -94,17 +101,25 @@ export async function bindRankings(route) {
     const response = await fetch('/api/rankings?' + new URLSearchParams({ path: route }));
     if (!response.ok) throw new Error('Rankings unavailable');
     const data = await response.json();
+    const page = getRankingPage(route);
+    if (page.sport !== 'NFL') {
+      const season = ['NBA','NHL'].includes(page.sport) ? `${data.year}-${String(Number(data.year) + 1).slice(-2)}` : data.year;
+      document.querySelector('#rankings-heading').textContent = `Fantasy ${sportNames[page.sport]} ${page.group} Rankings (${season})`;
+    }
     if (data.week && getRankingPage(route).group === 'Weekly') {
       document.querySelector('#rankings-heading').textContent = `Fantasy Football Rankings - Week ${data.week} (${data.year})`;
     }
     const date = data.updatedAt ? new Intl.DateTimeFormat('en-US', {
       dateStyle: 'medium', timeZone: 'America/New_York',
     }).format(data.updatedAt * 1000) : data.updated;
-    document.querySelector('#rankings-title').textContent = `Consensus of ${data.experts} Experts - ${date}`;
+    document.querySelector('#rankings-title').textContent = `Consensus of ${data.experts} Experts${data.availableExperts ? ` (${data.availableExperts} available)` : ''} - ${date}`;
     const availability = document.querySelector('#rankings-availability');
     let getOwnership = () => null;
     const render = () => {
-      const selected = columns[view?.value ?? 'consensus'];
+      const selected = page.sport === 'NFL' ? columns[view?.value ?? 'consensus'] : [
+        ['rank','RK'], ['player','Player Name'], ...(page.sport === 'NBA' ? [] : [['positionRank','POS']]),
+        ['best','BEST'], ['worst','WORST'], ['average','AVG.'], ['deviation','STD.DEV'], ['adpDifference','ECR VS ADP'],
+      ];
       const query = search.value.trim().toLowerCase();
       const players = data.players.filter(player =>
         (!position || position.value === 'All' || player.position === position.value) && player.name.toLowerCase().includes(query) &&
@@ -131,7 +146,9 @@ export async function bindRankings(route) {
             continue;
           }
           if (key !== 'player') {
-            cell.textContent = player[key] ?? '—';
+            const value = player[key];
+            cell.textContent = key === 'adpDifference' && Number.isFinite(value) ? (value > 0 ? '+' : '') + value :
+              page.sport !== 'NFL' && ['average','deviation'].includes(key) && value != null && Number.isFinite(Number(value)) ? Number(value).toFixed(1) : value ?? '—';
             continue;
           }
           const full = document.createElement('span');
@@ -142,7 +159,7 @@ export async function bindRankings(route) {
           short.textContent = player.shortName || player.name;
           const team = document.createElement('span');
           team.className = 'rankings-player-team';
-          team.textContent = player.team ? ` (${player.team})` : '';
+          team.textContent = player.team ? ` (${player.team}${page.sport === 'NBA' && player.positions.length ? ' - ' + player.positions.join(',') : ''})` : '';
           cell.append(full, short, team);
         }
         return row;
@@ -181,7 +198,8 @@ export async function bindRankings(route) {
     view?.addEventListener('change', render);
     availability.addEventListener('change', render);
     render();
-    bindAvailability(data.year, ownership => { getOwnership = ownership; render(); });
+    if (page.sport === 'NFL') bindAvailability(data.year, ownership => { getOwnership = ownership; render(); });
+    else document.querySelector('#rankings-league-status').textContent = `${page.sport} league sync is not available yet.`;
   } catch {
     status.textContent = 'Live rankings are temporarily unavailable. Reload to try again.';
   }
