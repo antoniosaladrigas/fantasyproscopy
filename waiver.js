@@ -21,7 +21,7 @@ function pathFor(group, scoring) {
 
 export function renderWaiverCentral(week) {
   return `<div class="live-waiver" data-live-waiver>
-    <section class="waiver-plan-banner"><div><small>${week ? 'Week ' + week : 'My Playbook'}</small><h2>Waiver Plan</h2></div><span>Unlock with HOF</span></section>
+    <section class="waiver-plan-banner"><div><small>${week ? 'Week ' + week : 'My Playbook'}</small><h2>Waiver Plan</h2></div><a href="/nfl/myplaybook/waiver-planner.php">Unlock with HOF →</a></section>
     <section><h2>Position Ranks</h2>
       <div class="waiver-controls"><div role="group" aria-label="Ranking period">
         <button type="button" data-waiver-period="ros" aria-pressed="true">ROS</button>
