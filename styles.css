@@ -227,3 +227,8 @@
 .mock-detail-selects select, .mock-detail-selects button { min-height: 42px; min-width: 95px; background: white; }
 .mock-config-actions { border-top: 1px solid var(--line); justify-content: space-between; }
 .mock-config-actions .primary { padding: 8px 18px; }
+.mock-roster-settings { border: 0; border-top: 1px solid var(--line); margin: 0 0 12px; padding: 16px 0; }
+.mock-roster-settings legend { padding-right: 8px; font-size: 15px; font-weight: 600; }
+.mock-roster-inputs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.mock-roster-inputs input { width: 66px; min-height: 38px; border: 1px solid var(--line); border-radius: 5px; padding: 6px; }
+.mock-roster-settings summary { cursor: pointer; font-size: 13px; }
