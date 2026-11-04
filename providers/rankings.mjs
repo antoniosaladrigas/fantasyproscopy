@@ -2,15 +2,17 @@ import { getRankingPage } from '../ranking-routes.js';
 
 const origin = 'https://www.fantasypros.com';
 
-export function parseRankings(html) {
+export function parseRankings(html, expectedSport) {
   const json = html.match(/^\s*var ecrData = (\{[^\r\n]+\});\s*$/m)?.[1];
   if (!json) throw new Error('Consensus rankings are unavailable');
   const data = JSON.parse(json);
-  if (data.sport !== 'NFL' || !Array.isArray(data.players)) {
+  if (!['NFL','MLB','NBA','NHL'].includes(data.sport) || (expectedSport && data.sport !== expectedSport) || !Array.isArray(data.players)) {
     throw new Error('Unexpected consensus rankings format');
   }
   const sosJson = html.match(/^\s*var sosData = (\{[^\r\n]+\});\s*$/m)?.[1];
   const sos = sosJson ? JSON.parse(sosJson) : {};
+  const adpJson = html.match(/^\s*var adpData = (\[[^\r\n]+\]);\s*$/m)?.[1];
+  const adp = new Map((adpJson ? JSON.parse(adpJson) : []).map(player => [String(player.player_id), Number(player.rank_ecr)]));
   const expertJson = html.match(/^\s*var expertGroupsData = (\{[^\r\n]+\});\s*$/m)?.[1];
   const expertData = expertJson ? JSON.parse(expertJson).expert_data : [];
   const included = new Set(data.experts_available?.included ?? []);
@@ -22,26 +24,30 @@ export function parseRankings(html) {
       path: url.pathname + url.search, included: included.has(expert.id) }];
   });
   return {
+    sport: data.sport,
     year: data.year,
     week: Number(data.week) || null,
     experts: data.total_experts,
+    availableExperts: Number.isSafeInteger(data.experts_available?.total) ? data.experts_available.total : null,
     expertList,
     updated: data.last_updated,
     updatedAt: Number(data.last_updated_ts) || null,
-    players: data.players.filter(player => Number.isSafeInteger(player?.rank_ecr) && typeof player.player_name === 'string')
+    players: data.players.filter(player => Number.isSafeInteger(Number(player?.rank_ecr)) && Number(player.rank_ecr) > 0 && typeof player.player_name === 'string')
       .map(player => {
-        const position = player.player_position_id?.toLowerCase();
-        const value = sos?.[player.player_team_id]?.[position + '_stars'];
+        const position = player.player_position_id ?? player.primary_position ?? player.position_id?.split(',')[0];
+        const value = sos?.[player.player_team_id]?.[position?.toLowerCase() + '_stars'];
         const matchupStars = Number.isFinite(value) ? Math.min(5, Math.max(1, Math.round(value))) : null;
         return {
           id: player.player_id,
-          rank: player.rank_ecr,
+          rank: Number(player.rank_ecr),
           tier: Number.isSafeInteger(player.tier) && player.tier > 0 ? player.tier : null,
           name: player.player_name,
           shortName: player.player_short_name,
           team: player.player_team_id,
-          position: player.player_position_id,
+          position,
+          positions: (player.player_positions ?? player.position_id ?? position ?? '').split(','),
           positionRank: player.pos_rank,
+          adpDifference: Number.isFinite(adp.get(String(player.player_id))) ? adp.get(String(player.player_id)) - Number(player.rank_ecr) : null,
           best: player.rank_min,
           worst: player.rank_max,
           average: player.rank_ave,
@@ -72,7 +78,7 @@ export function createRankingsProvider(fetcher = fetch) {
       if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
         throw new Error('Consensus rankings are unavailable');
       }
-      return parseRankings(await response.text());
+      return parseRankings(await response.text(), getRankingPage(path).sport);
     })();
     cache.set(path, { request, expires: Date.now() + 120000 });
     try {
