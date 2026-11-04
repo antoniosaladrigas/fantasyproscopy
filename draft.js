@@ -25,6 +25,21 @@ export function renderDraftLanding() {
   </section>`;
 }
 
+const defaultRoster = { QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 0, K: 1, DST: 1, BN: 6 };
+const extraSlots = { SUPER_FLEX: 0, REC_FLEX: 0, WRRB_FLEX: 0 };
+const slotLabels = { BN: 'Bench', SUPER_FLEX: 'Superflex', REC_FLEX: 'WR/TE Flex', WRRB_FLEX: 'WR/RB Flex' };
+const slotEligibility = {
+  FLEX: ['RB', 'WR', 'TE'],
+  SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'],
+  REC_FLEX: ['WR', 'TE'],
+  WRRB_FLEX: ['WR', 'RB'],
+};
+
+function rosterInputs(counts) {
+  return Object.entries(counts).map(([slot, count]) =>
+    `<label>${slotLabels[slot] ?? slot}<input type="number" data-mock-slot="${slot}" min="0" max="30" value="${count}" required></label>`).join('');
+}
+
 export function renderMockDraft() {
   return `<section class="page mock-draft">
     <form class="mock-settings">
@@ -51,6 +66,10 @@ export function renderMockDraft() {
         <button type="button" data-randomize-seat>Randomize</button>
         <label>Rounds <select name="rounds">${[8,10,12,15,16].map(value => `<option${value === 15 ? ' selected' : ''}>${value}</option>`).join('')}</select></label>
       </div>
+      <fieldset class="mock-roster-settings"><legend>Roster Positions</legend>
+        <div class="mock-roster-inputs">${rosterInputs(defaultRoster)}</div>
+        <details><summary>Show More Positions</summary><div class="mock-roster-inputs">${rosterInputs(extraSlots)}</div></details>
+      </fieldset>
       <footer class="mock-config-actions"><a href="/draft/">Draft Wizard</a><button class="primary" type="submit">Start Draft</button></footer>
       <p role="status"></p>
     </form>
@@ -76,6 +95,8 @@ export function bindMockDraft() {
   const form = document.querySelector('.mock-settings');
   const room = document.querySelector('.mock-room');
   const seatPicker = form.elements.seat;
+  const roundPicker = form.elements.rounds;
+  const slotInputs = [...form.querySelectorAll('[data-mock-slot]')];
   const message = form.querySelector(':scope > [role="status"]');
   const search = room.querySelector('#mock-search');
   const list = room.querySelector('.mock-player-list');
@@ -92,6 +113,26 @@ export function bindMockDraft() {
     return node;
   };
 
+  function setRounds(rounds) {
+    if (![...roundPicker.options].some(option => Number(option.value) === rounds)) roundPicker.add(new Option(rounds, rounds));
+    roundPicker.value = rounds;
+  }
+  function readSlots() {
+    return slotInputs.flatMap(input => Array.from({ length: Number(input.value) }, () => input.dataset.mockSlot));
+  }
+  function setBenchForRounds() {
+    const starters = readSlots().filter(slot => slot !== 'BN').length;
+    if (Number(roundPicker.value) < starters) setRounds(starters);
+    slotInputs.find(input => input.dataset.mockSlot === 'BN').value = Number(roundPicker.value) - starters;
+  }
+  for (const input of slotInputs) {
+    input.addEventListener('change', () => {
+      const count = readSlots().length;
+      if (count >= 1 && count <= 30) setRounds(count);
+    });
+  }
+  roundPicker.addEventListener('change', setBenchForRounds);
+
   function seatOptions() {
     seatPicker.replaceChildren(...Array.from({ length: Number(form.elements.teams.value) },
       (_, index) => new Option(index + 1, index + 1)));
@@ -104,7 +145,10 @@ export function bindMockDraft() {
   }
   function advance() {
     while (players.length && picks.length < settings.total && nextSeat() !== settings.seat) {
-      take(players[0]);
+      const seat = nextSeat();
+      const team = picks.filter(pick => pick.seat === seat).map(pick => pick.player);
+      const candidate = players.find(player => assignDraftRoster([...team, player], settings.slots).has(player));
+      take(candidate ?? players[0]);
     }
   }
   function render() {
@@ -123,9 +167,11 @@ export function bindMockDraft() {
     }
     board.replaceChildren();
     roster.replaceChildren();
+    const own = picks.filter(pick => pick.seat === settings.seat).map(pick => pick.player);
+    const assigned = assignDraftRoster(own, settings.slots);
     for (const [index, pick] of picks.entries()) {
       add(board, 'li', `${index + 1}. Team ${pick.seat} · ${pick.player.name}`);
-      if (pick.seat === settings.seat) add(roster, 'li', pick.player.name + ' · ' + pick.player.position);
+      if (pick.seat === settings.seat) add(roster, 'li', pick.player.name + ' · ' + (assigned.get(pick.player) ?? 'Unassigned'));
     }
     board.scrollTop = board.scrollHeight;
   }
@@ -180,12 +226,18 @@ export function bindMockDraft() {
       if (imported.seat) seatPicker.value = imported.seat;
       if (imported.type) form.elements.draftType.value = imported.type;
       if (imported.thirdRoundReversal !== undefined) form.elements.thirdRoundReversal.checked = imported.thirdRoundReversal;
+      const rosterSlots = snapshot.league.rosterPositions.filter(slot => !['IR', 'TAXI'].includes(slot));
+      if (rosterSlots.length && rosterSlots.length <= 30 &&
+          rosterSlots.every(slot => slotInputs.some(input => input.dataset.mockSlot === slot))) {
+        for (const input of slotInputs) input.value = rosterSlots.filter(slot => slot === input.dataset.mockSlot).length;
+        setRounds(rosterSlots.length);
+      }
       if (imported.rounds) {
-        const roundPicker = form.elements.rounds;
-        if (![...roundPicker.options].some(option => Number(option.value) === imported.rounds)) {
-          roundPicker.add(new Option(imported.rounds, imported.rounds));
+        if (readSlots().filter(slot => slot !== 'BN').length > imported.rounds) {
+          for (const input of slotInputs) input.value = 0;
         }
-        roundPicker.value = imported.rounds;
+        setRounds(imported.rounds);
+        setBenchForRounds();
       }
       const details = [imported.seat && 'Pick ' + imported.seat, imported.rounds && imported.rounds + ' rounds',
         imported.thirdRoundReversal && 'Third-round reversal'].filter(Boolean);
@@ -204,7 +256,12 @@ export function bindMockDraft() {
     const path = scoringLinks(getRankingPage(standard)).find(([, label]) => label === form.elements.scoring.value)[0];
     const teams = Number(form.elements.teams.value);
     const seat = Number(seatPicker.value);
-    const total = teams * Number(form.elements.rounds.value);
+    const slots = readSlots();
+    if (slots.length < 1 || slots.length > 30) {
+      message.textContent = 'Choose between 1 and 30 roster spots.';
+      return;
+    }
+    const total = teams * slots.length;
     const type = form.elements.draftType.value;
     const thirdRoundReversal = type === 'snake' && reversal.checked;
     const controls = [...form.elements].filter(control => !control.disabled);
@@ -218,7 +275,7 @@ export function bindMockDraft() {
         .map(player => [player.id, player]));
       players = [...unique.values()].sort((a, b) => a.rank - b.rank);
       if (players.length < total) throw new Error('Insufficient draft rankings');
-      settings = { teams, seat, total, type, thirdRoundReversal };
+      settings = { teams, seat, total, slots, type, thirdRoundReversal };
       picks = [];
       form.hidden = true;
       room.hidden = false;
@@ -252,4 +309,26 @@ export function applyDraftOrder(draft, roster, userId, teamCount) {
     seat: Number.isInteger(seat) && seat >= 1 && seat <= teamCount ? seat : null,
     rounds: Number.isInteger(draft.rounds) && draft.rounds >= 1 && draft.rounds <= 30 ? draft.rounds : null,
   };
+}
+
+export function assignDraftRoster(players, slots) {
+  const occupants = [];
+  // Place a player, moving an existing occupant when another eligible slot is open.
+  function place(player, seen) {
+    for (const [index, slot] of slots.entries()) {
+      if (seen.has(index) || !(slot === 'BN' || slot === player.position || slotEligibility[slot]?.includes(player.position))) continue;
+      seen.add(index);
+      if (!occupants[index] || place(occupants[index], seen)) {
+        occupants[index] = player;
+        return true;
+      }
+    }
+    return false;
+  }
+  // Fill exact positions first so an earlier flex placement cannot displace a specialist.
+  const orderedSlots = [...slots].sort((a, b) => Number(a === 'BN') - Number(b === 'BN') ||
+    Number(Boolean(slotEligibility[a])) - Number(Boolean(slotEligibility[b])));
+  slots = orderedSlots;
+  for (const player of players) place(player, new Set());
+  return new Map(occupants.flatMap((player, index) => [[player, slots[index]]]));
 }
