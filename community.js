@@ -1,6 +1,6 @@
 import { feedPosts as fixturePosts } from './feed-data.js';
 import { toolCatalog } from './tool-catalog.js';
-import { readConnectedLeague, renderLeagueView, bindLeagueView } from './league-sync.js';
+import { loadConnectedLeagueSnapshot, readConnectedLeague, renderLeagueView, bindLeagueView } from './league-sync.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const playerShort=name=>{const [first,...rest]=String(name).split(' ');return rest.length?first[0]+'. '+rest.join(' '):first;};
@@ -70,8 +70,7 @@ function feedMenu(root,kind){const state=stateFor(root.dataset.feed),slot=root.q
 }
 let featuredIndex=0;
 async function rosterFilter(connection){
- const res=await fetch('/api/leagues/sleeper/snapshot?'+new URLSearchParams({league_id:connection.leagueId}),{signal:AbortSignal.timeout(25000)});
- const snapshot=await res.json();if(!res.ok)throw Error(snapshot.error||'Unable to load your team.');
+ const snapshot=await loadConnectedLeagueSnapshot(connection);
  const roster=snapshot.rosters.find(r=>r.ownerId===connection.userId||r.coOwnerIds.includes(connection.userId));if(!roster)throw Error('No roster was found for your username.');
  return {playerKeys:new Set(roster.playerIds.map(id=>playerKey(snapshot.players[id]?.name)).filter(Boolean)),leagueLabel:snapshot.league.name};
 }
