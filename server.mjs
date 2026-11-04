@@ -1,3 +1,4 @@
+import { createAdpProvider } from './providers/adp.mjs';
 import { createInjuryProvider, createNewsProvider } from './providers/injuries.mjs';
 import { createEspnProvider, EspnError } from './providers/espn.mjs';
 import { createCalendarProvider } from './providers/calendar.mjs';
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicFeedProvider } from './providers/public-feed.mjs';
 import { createSleeperProvider, SleeperError } from './providers/sleeper.mjs';
 const root=new URL('./',import.meta.url);
-const assets=new Map([['/waiver-planner.js',['waiver-planner.js','text/javascript']],['/news.js',['news.js','text/javascript']],['/injuries.js',['injuries.js','text/javascript']],['/draft.js',['draft.js','text/javascript']],['/calendar.js',['calendar.js','text/javascript']],['/projections.js',['projections.js','text/javascript']],['/market.js',['market.js','text/javascript']],['/trade.js',['trade.js','text/javascript']],['/waiver.js',['waiver.js','text/javascript']],['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+const assets=new Map([['/adp.js',['adp.js','text/javascript']],['/adp-routes.js',['adp-routes.js','text/javascript']],['/waiver-planner.js',['waiver-planner.js','text/javascript']],['/news.js',['news.js','text/javascript']],['/injuries.js',['injuries.js','text/javascript']],['/draft.js',['draft.js','text/javascript']],['/calendar.js',['calendar.js','text/javascript']],['/projections.js',['projections.js','text/javascript']],['/market.js',['market.js','text/javascript']],['/trade.js',['trade.js','text/javascript']],['/waiver.js',['waiver.js','text/javascript']],['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
 const publicFeed=createPublicFeedProvider(),sleeper=createSleeperProvider();
 const espn=createEspnProvider();
 const rankings=createRankingsProvider();
@@ -21,6 +22,7 @@ const pointsAllowed=createPointsAllowedProvider();
 const calendar=createCalendarProvider();
 const injuries=createInjuryProvider();
 const news=createNewsProvider();
+const adp=createAdpProvider();
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
@@ -30,6 +32,10 @@ async function api(req,res,url){
  if(inFlight>=8)return sendJson(res,429,{error:'Too many requests. Try again shortly.'},{'Retry-After':'2'});
  const p=url.searchParams;inFlight++;
  try{
+  if(url.pathname==='/api/adp'){
+   const data=await adp(p.get('path'),p.get('year'));
+   return data?sendJson(res,200,data):sendJson(res,400,{error:'Unknown ADP selection'});
+  }
   if(url.pathname==='/api/nfl-news'){
    const data=await news(p.get('category'),p.get('team')||'',Number(p.get('page')||1));
    return data?sendJson(res,200,data):sendJson(res,400,{error:'Unknown news selection'});
