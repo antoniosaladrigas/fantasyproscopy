@@ -74,9 +74,9 @@ export function renderMockDraft() {
       <p role="status"></p>
     </form>
     <section class="mock-room" hidden>
-      <header class="mock-room-header"><h2>Draft Simulator</h2>
+      <header class="mock-room-header"><h2><img src="https://images.fantasypros.com/images/branding/fantasypros-icon-fullcolor-dark-bg.svg" width="38" height="38" alt="">Draft Simulator</h2>
         <label>Search players <input id="mock-search" type="search"></label>
-        <p role="status" id="mock-turn"></p><button type="button" data-new-draft>New Draft</button>
+        <p role="status" id="mock-turn"></p><button type="button" data-auto-draft>Auto Draft</button><button type="button" data-toggle-picks aria-expanded="false" aria-controls="mock-picks-panel">Show Picks</button><button type="button" data-new-draft>New Draft</button>
       </header>
       <div class="mock-room-columns">
         <section class="card mock-rankings-panel">
@@ -89,12 +89,18 @@ export function renderMockDraft() {
           <div class="mock-player-list"></div>
         </section>
         <section class="card mock-suggestions-panel">
+          <nav class="mock-room-tabs" aria-label="Draft views">
+            <button type="button" data-draft-view="suggestions" aria-pressed="true">Suggestions</button>
+            <button type="button" data-draft-view="board" aria-pressed="false">Draft Board</button>
+          </nav>
+          <div data-draft-panel="suggestions">
           <h2>Suggestions</h2>
           <p class="mock-suggestion-note">Highest-ranked available players who fit your roster.</p>
           <div class="mock-suggestions"></div>
-          <h2>Your Team</h2><ol class="mock-roster"></ol>
+          <h2>Your Team</h2><ol class="mock-roster"></ol></div>
+          <div data-draft-panel="board" hidden><h2>Draft Board</h2><div class="mock-grid-wrap"></div></div>
         </section>
-        <section class="card mock-picks-panel"><h2>Picks</h2><ol class="mock-board" aria-label="Draft Board"></ol></section>
+        <section class="card mock-picks-panel" id="mock-picks-panel" hidden><h2>Picks</h2><ol class="mock-board" aria-label="Draft Board"></ol></section>
       </div>
     </section>
   </section>`;
@@ -121,6 +127,11 @@ export function bindMockDraft() {
   const queue = new Set();
   let activeList = 'rankings';
   const board = room.querySelector('.mock-board');
+  const grid = room.querySelector('.mock-grid-wrap');
+  const autoDraft = room.querySelector('[data-auto-draft]');
+  const picksToggle = room.querySelector('[data-toggle-picks]');
+  const picksPanel = room.querySelector('#mock-picks-panel');
+  let activeView = 'suggestions';
   const roster = room.querySelector('.mock-roster');
   const turn = room.querySelector('#mock-turn');
   let players = [];
@@ -164,17 +175,29 @@ export function bindMockDraft() {
     queue.delete(player.id);
     players = players.filter(candidate => candidate.id !== player.id);
   }
-  function advance() {
-    while (players.length && picks.length < settings.total && nextSeat() !== settings.seat) {
+  function advance(auto = false) {
+    while (players.length && picks.length < settings.total && (auto || nextSeat() !== settings.seat)) {
       const seat = nextSeat();
       const team = picks.filter(pick => pick.seat === seat).map(pick => pick.player);
-      const candidate = players.find(player => assignDraftRoster([...team, player], settings.slots).has(player));
-      take(candidate ?? players[0]);
+      const fits = player => assignDraftRoster([...team, player], settings.slots).has(player);
+      const preferred = seat === settings.seat
+        ? [...queue].map(id => players.find(player => player.id === id)).find(player => player && fits(player))
+        : null;
+      take(preferred ?? players.find(fits) ?? players[0]);
     }
   }
   function playerRow(parent, player, canQueue) {
     const item = add(parent, 'div', '');
-    add(item, 'span', `${player.rank}. ${player.name} · ${player.positionRank ?? player.position}`);
+    if (!canQueue && /^\d+$/.test(String(player.id))) {
+      const image = document.createElement('img');
+      image.src = `https://images.fantasypros.com/images/players/nfl/${player.id}/headshot/70x70.png`;
+      image.alt = '';
+      image.width = image.height = 70;
+      item.append(image);
+    }
+    const details = add(item, 'span', '');
+    add(details, 'strong', player.name);
+    add(details, 'small', [player.positionRank ?? player.position, player.team, 'Overall ' + player.rank].filter(Boolean).join(' · '));
     const button = add(item, 'button', 'Draft');
     button.setAttribute('aria-label', 'Draft ' + player.name);
     button.addEventListener('click', () => { take(player); advance(); render(); });
@@ -195,6 +218,7 @@ export function bindMockDraft() {
   }
   function render() {
     const complete = picks.length >= settings.total || !players.length;
+    autoDraft.disabled = complete;
     turn.textContent = complete ? 'Draft complete' : `You’re on the clock · Round ${Math.floor(picks.length / settings.teams) + 1} · Pick ${picks.length + 1}`;
     list.replaceChildren();
     suggestions.replaceChildren();
@@ -221,6 +245,7 @@ export function bindMockDraft() {
       if (pick.seat === settings.seat) add(roster, 'li', pick.player.name + ' · ' + (assigned.get(pick.player) ?? 'Unassigned'));
     }
     board.scrollTop = board.scrollHeight;
+    if (activeView === 'board') renderGrid();
   }
   form.elements.teams.addEventListener('change', seatOptions);
   seatOptions();
@@ -330,6 +355,7 @@ export function bindMockDraft() {
       positionFilter.value = 'All';
       queue.clear();
       selectList('rankings');
+      selectView('suggestions');
       advance();
       render();
       search.focus();
@@ -340,6 +366,47 @@ export function bindMockDraft() {
       updateReversal();
     }
   });
+  function renderGrid() {
+    const table = document.createElement('table');
+    table.setAttribute('aria-label', 'Draft board by round and team');
+    const header = table.createTHead().insertRow();
+    for (const label of ['Round', ...Array.from({ length: settings.teams }, (_, index) => 'Team ' + (index + 1))]) {
+      add(header, 'th', label).scope = 'col';
+    }
+    const body = table.createTBody();
+    const rounds = settings.total / settings.teams;
+    for (let round = 0; round < rounds; round++) {
+      const row = body.insertRow();
+      add(row, 'th', round + 1).scope = 'row';
+      const roundPicks = picks.slice(round * settings.teams, (round + 1) * settings.teams);
+      for (let seat = 1; seat <= settings.teams; seat++) {
+        const pick = roundPicks.find(item => item.seat === seat);
+        const cell = row.insertCell();
+        cell.textContent = pick ? pick.player.name : '—';
+        if (seat === settings.seat) cell.className = 'mock-own-pick';
+      }
+    }
+    grid.replaceChildren(table);
+  }
+
+  function selectView(view) {
+    activeView = view;
+    for (const button of room.querySelectorAll('[data-draft-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.draftView === view));
+    }
+    for (const panel of room.querySelectorAll('[data-draft-panel]')) panel.hidden = panel.dataset.draftPanel !== view;
+    if (view === 'board') renderGrid();
+  }
+  for (const button of room.querySelectorAll('[data-draft-view]')) {
+    button.addEventListener('click', () => selectView(button.dataset.draftView));
+  }
+  picksToggle.addEventListener('click', () => {
+    picksPanel.hidden = !picksPanel.hidden;
+    picksToggle.setAttribute('aria-expanded', String(!picksPanel.hidden));
+    picksToggle.textContent = picksPanel.hidden ? 'Show Picks' : 'Hide Picks';
+  });
+  autoDraft.addEventListener('click', () => { advance(true); render(); selectView('board'); });
+
   function selectList(name) {
     activeList = name;
     room.querySelector('#mock-list-heading').textContent = name === 'rankings' ? 'Rankings' : 'Queue';
