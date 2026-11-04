@@ -74,11 +74,27 @@ export function renderMockDraft() {
       <p role="status"></p>
     </form>
     <section class="mock-room" hidden>
-      <header class="mock-room-header"><h2>Draft Room</h2><p role="status" id="mock-turn"></p><button type="button" data-new-draft>New Draft</button></header>
+      <header class="mock-room-header"><h2>Draft Simulator</h2>
+        <label>Search players <input id="mock-search" type="search"></label>
+        <p role="status" id="mock-turn"></p><button type="button" data-new-draft>New Draft</button>
+      </header>
       <div class="mock-room-columns">
-        <section class="card"><h2>Rankings</h2><label>Search players <input id="mock-search" type="search"></label>
-          <div class="mock-player-list"></div></section>
-        <section class="card"><h2>Your Team</h2><ol class="mock-roster"></ol><h2>Draft Board</h2><ol class="mock-board"></ol></section>
+        <section class="card mock-rankings-panel">
+          <nav aria-label="Player lists" class="mock-room-tabs">
+            <button type="button" data-mock-list="rankings" aria-pressed="true">Rankings</button>
+            <button type="button" data-mock-list="queue" aria-pressed="false">Queue</button>
+          </nav>
+          <h2 id="mock-list-heading">Rankings</h2>
+          <label>Position <select id="mock-position">${['All','QB','RB','WR','TE','K','DST'].map(position => `<option>${position}</option>`).join('')}</select></label>
+          <div class="mock-player-list"></div>
+        </section>
+        <section class="card mock-suggestions-panel">
+          <h2>Suggestions</h2>
+          <p class="mock-suggestion-note">Highest-ranked available players who fit your roster.</p>
+          <div class="mock-suggestions"></div>
+          <h2>Your Team</h2><ol class="mock-roster"></ol>
+        </section>
+        <section class="card mock-picks-panel"><h2>Picks</h2><ol class="mock-board" aria-label="Draft Board"></ol></section>
       </div>
     </section>
   </section>`;
@@ -100,6 +116,10 @@ export function bindMockDraft() {
   const message = form.querySelector(':scope > [role="status"]');
   const search = room.querySelector('#mock-search');
   const list = room.querySelector('.mock-player-list');
+  const suggestions = room.querySelector('.mock-suggestions');
+  const positionFilter = room.querySelector('#mock-position');
+  const queue = new Set();
+  let activeList = 'rankings';
   const board = room.querySelector('.mock-board');
   const roster = room.querySelector('.mock-roster');
   const turn = room.querySelector('#mock-turn');
@@ -141,6 +161,7 @@ export function bindMockDraft() {
     : snakeSeat(picks.length, settings.teams, settings.thirdRoundReversal);
   function take(player) {
     picks.push({ player, seat: nextSeat() });
+    queue.delete(player.id);
     players = players.filter(candidate => candidate.id !== player.id);
   }
   function advance() {
@@ -151,23 +172,49 @@ export function bindMockDraft() {
       take(candidate ?? players[0]);
     }
   }
+  function playerRow(parent, player, canQueue) {
+    const item = add(parent, 'div', '');
+    add(item, 'span', `${player.rank}. ${player.name} · ${player.positionRank ?? player.position}`);
+    const button = add(item, 'button', 'Draft');
+    button.setAttribute('aria-label', 'Draft ' + player.name);
+    button.addEventListener('click', () => { take(player); advance(); render(); });
+    if (canQueue) {
+      const queued = queue.has(player.id);
+      const queueButton = add(item, 'button', queued ? '★' : '☆');
+      queueButton.setAttribute('aria-label', 'Queue ' + player.name);
+      queueButton.setAttribute('aria-pressed', String(queued));
+      queueButton.addEventListener('click', () => {
+        if (queued) queue.delete(player.id);
+        else queue.add(player.id);
+        render();
+        list.querySelectorAll('[aria-pressed]').forEach(control => {
+          if (control.getAttribute('aria-label') === 'Queue ' + player.name) control.focus();
+        });
+      });
+    }
+  }
   function render() {
     const complete = picks.length >= settings.total || !players.length;
     turn.textContent = complete ? 'Draft complete' : `You’re on the clock · Round ${Math.floor(picks.length / settings.teams) + 1} · Pick ${picks.length + 1}`;
     list.replaceChildren();
+    suggestions.replaceChildren();
     const query = search.value.trim().toLowerCase();
+    const own = picks.filter(pick => pick.seat === settings.seat).map(pick => pick.player);
     if (!complete) {
-      for (const player of players.filter(player => player.name.toLowerCase().includes(query)).slice(0, 60)) {
-        const item = add(list, 'div', '');
-        add(item, 'span', `${player.rank}. ${player.name} · ${player.positionRank ?? player.position}`);
-        const button = add(item, 'button', 'Draft');
-        button.setAttribute('aria-label', 'Draft ' + player.name);
-        button.addEventListener('click', () => { take(player); advance(); render(); });
+      const filtered = players.filter(player => (activeList === 'rankings' || queue.has(player.id)) &&
+        (positionFilter.value === 'All' || positionFilter.value === player.position) && player.name.toLowerCase().includes(query));
+      for (const player of filtered.slice(0, 60)) playerRow(list, player, true);
+      if (!filtered.length) add(list, 'p', activeList === 'queue' ? 'No queued players match these filters.' : 'No players match these filters.');
+      const fits = [];
+      for (const player of players) {
+        if (assignDraftRoster([...own, player], settings.slots).has(player)) fits.push(player);
+        if (fits.length === 4) break;
       }
+      for (const player of fits) playerRow(suggestions, player, false);
+      if (!fits.length) add(suggestions, 'p', 'No available players fit an open roster spot.');
     }
     board.replaceChildren();
     roster.replaceChildren();
-    const own = picks.filter(pick => pick.seat === settings.seat).map(pick => pick.player);
     const assigned = assignDraftRoster(own, settings.slots);
     for (const [index, pick] of picks.entries()) {
       add(board, 'li', `${index + 1}. Team ${pick.seat} · ${pick.player.name}`);
@@ -280,6 +327,9 @@ export function bindMockDraft() {
       form.hidden = true;
       room.hidden = false;
       search.value = '';
+      positionFilter.value = 'All';
+      queue.clear();
+      selectList('rankings');
       advance();
       render();
       search.focus();
@@ -290,6 +340,17 @@ export function bindMockDraft() {
       updateReversal();
     }
   });
+  function selectList(name) {
+    activeList = name;
+    room.querySelector('#mock-list-heading').textContent = name === 'rankings' ? 'Rankings' : 'Queue';
+    for (const button of room.querySelectorAll('[data-mock-list]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.mockList === name));
+    }
+  }
+  for (const button of room.querySelectorAll('[data-mock-list]')) {
+    button.addEventListener('click', () => { selectList(button.dataset.mockList); render(); });
+  }
+  positionFilter.addEventListener('change', render);
   search.addEventListener('input', render);
   room.querySelector('[data-new-draft]').addEventListener('click', () => {
     room.hidden = true;
