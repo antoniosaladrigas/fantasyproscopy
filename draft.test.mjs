@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyDraftOrder, snakeSeat } from './draft.js';
+import { applyDraftOrder, assignDraftRoster, snakeSeat } from './draft.js';
 
 test('snake draft reverses the seat order each round', () => {
   assert.deepEqual(Array.from({ length: 12 }, (_, index) => snakeSeat(index, 4)), [1,2,3,4,4,3,2,1,1,2,3,4]);
@@ -17,4 +17,13 @@ test('mock import uses the roster slot and preserves manual setup for unsupporte
 test('third-round reversal repeats round two order before alternating again', () => {
   assert.deepEqual(Array.from({length:20}, (_, pick) => snakeSeat(pick,4,true)),
     [1,2,3,4,4,3,2,1,4,3,2,1,1,2,3,4,4,3,2,1]);
+});
+
+test('roster assignment moves a receiver from superflex so a second quarterback can fit', () => {
+  const receiver = { position: 'WR' };
+  const quarterback = { position: 'QB' };
+  const secondQuarterback = { position: 'QB' };
+  const assigned = assignDraftRoster([receiver, quarterback, secondQuarterback], ['QB','SUPER_FLEX','FLEX']);
+  assert.equal(assigned.get(receiver), 'FLEX');
+  assert.deepEqual(new Set([assigned.get(quarterback), assigned.get(secondQuarterback)]), new Set(['QB','SUPER_FLEX']));
 });
