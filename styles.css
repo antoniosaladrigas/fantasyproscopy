@@ -394,3 +394,36 @@
   .home-nav { gap: 16px; }
   .home .hero h1 { font-size: 51px; line-height: .83; margin-bottom: 20px; }
 }
+.planner-shell { --rankings-sidebar-edge: 329px; --rankings-notice-height: 44px; }
+.planner-shell:has(.rankings-consent:not([hidden])) .topbar { top: 44px; }
+.planner-shell .workspace { background: #f7f8fb; padding: 100px 40px 60px; }
+.planner-shell:has(.rankings-consent:not([hidden])) .workspace { padding-top: 144px; }
+.waiver-planner-heading { text-align: center; margin: 0 auto 24px; max-width: 690px; }
+.waiver-planner-heading h2 { font-size: 16px; font-weight: 500; margin: 4px 0 8px; }
+.waiver-planner-heading h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+.waiver-planner-heading p { font-size: 14px; color: #526078; margin: 0 auto 24px; }
+.waiver-upgrade { display: inline-block; padding: 12px 24px; color: #111827; background: #ffcd34; border-radius: 7px; }
+.waiver-demo { margin: 0 auto 30px; }
+.waiver-demo-play { position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 7px; overflow: hidden; }
+.waiver-demo-play img { display: block; width: 100%; height: auto; }
+.waiver-demo-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: #ffcd34; color: #161b25; }
+.waiver-demo-label { position: absolute; left: 50%; top: calc(50% + 44px); transform: translateX(-50%); color: white; background: #131722; font-weight: 700; padding: 5px 10px; white-space: nowrap; }
+.waiver-demo-video { display: block; width: 100%; height: auto; border-radius: 7px; }
+.waiver-demo-video[hidden], .waiver-demo-play[hidden] { display: none; }
+.waiver-planner-features > h2 { text-align: center; }
+.waiver-planner-features > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.waiver-planner-features h3 { font-size: 17px; margin: 0 0 6px; }
+.waiver-planner-features p { margin: 0; color: #526078; }
+.waiver-planner-access { margin-top: 30px; padding: 24px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.waiver-planner-access .primary { display: inline-block; padding: 10px 16px; margin: 0 12px 10px 0; border-radius: 6px; }
+.waiver-plan-banner a { color: #ffce37; }
+@media (max-width: 1050px) { .planner-shell { --rankings-sidebar-edge: 60px; } }
+@media (max-width: 760px) {
+  .planner-shell { --rankings-sidebar-edge: 0px; --rankings-notice-height: 64px; }
+  .planner-shell .rankings-consent { text-align: center; padding-inline: 18px; font-size: 11px; }
+  .planner-shell:has(.rankings-consent:not([hidden])) .topbar { top: 64px; }
+  .planner-shell .workspace { padding: 130px 16px 35px; }
+  .planner-shell:has(.rankings-consent:not([hidden])) .workspace { padding-top: 194px; }
+  .waiver-planner-heading h1 { font-size: 22px; }
+  .waiver-planner-features > div { grid-template-columns: 1fr; }
+}
