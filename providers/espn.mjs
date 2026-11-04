@@ -123,7 +123,7 @@ export function createEspnProvider({ fetchImpl = fetch, now = Date.now } = {}) {
       let size = 0;
       for await (const chunk of response.body) {
         size += chunk.byteLength;
-        if (size > 4 * 1024 * 1024) throw new EspnError('The ESPN league response is too large.');
+        if (size > 16 * 1024 * 1024) throw new EspnError('The ESPN league response is too large.');
         chunks.push(chunk);
       }
       try { return JSON.parse(Buffer.concat(chunks, size).toString('utf8')); }
@@ -141,7 +141,9 @@ export function createEspnProvider({ fetchImpl = fetch, now = Date.now } = {}) {
     async getLeagueSnapshot({ leagueId, season, week } = {}) {
       validateEspnSelection(leagueId, season, week);
       const url = new URL(API + season + '/segments/0/leagues/' + leagueId);
-      for (const view of ['mSettings', 'mRoster', 'mTeam', 'mMatchup', 'mMatchupScore']) url.searchParams.append('view', view);
+      // mMatchup expands historical matchup rosters. Current rosters and schedule
+      // scores are already supplied by mRoster and mMatchupScore.
+      for (const view of ['mSettings', 'mRoster', 'mTeam', 'mMatchupScore']) url.searchParams.append('view', view);
       if (week != null) url.searchParams.set('scoringPeriodId', week);
       const [raw, teamData] = await Promise.all([request(url), request(TEAM_API, 86400000)]);
       if (String(raw.id) !== leagueId || String(raw.seasonId) !== String(season)) throw new EspnError('ESPN returned a different league or season.');
