@@ -27,3 +27,11 @@ test('roster assignment moves a receiver from superflex so a second quarterback 
   assert.equal(assigned.get(receiver), 'FLEX');
   assert.deepEqual(new Set([assigned.get(quarterback), assigned.get(secondQuarterback)]), new Set(['QB','SUPER_FLEX']));
 });
+
+test('a higher-ranked player keeps the starting slot when both players fit the bench', () => {
+  const starter = { position: 'WR', rank: 3 };
+  const bench = { position: 'WR', rank: 40 };
+  const assigned = assignDraftRoster([starter, bench], ['WR', 'BN']);
+  assert.equal(assigned.get(starter), 'WR');
+  assert.equal(assigned.get(bench), 'BN');
+});
