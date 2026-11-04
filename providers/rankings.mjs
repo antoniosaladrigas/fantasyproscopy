@@ -36,6 +36,7 @@ export function parseRankings(html) {
         return {
           id: player.player_id,
           rank: player.rank_ecr,
+          tier: Number.isSafeInteger(player.tier) && player.tier > 0 ? player.tier : null,
           name: player.player_name,
           shortName: player.player_short_name,
           team: player.player_team_id,
