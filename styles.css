@@ -241,7 +241,7 @@
 .mock-room-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .mock-room-tabs button { border: 0; border-radius: 0; background: white; }
 .mock-room-tabs button[aria-pressed="true"] { color: #0869da; border-bottom: 2px solid #0869da; }
-.mock-rankings-panel > label { display: flex; align-items: center; gap: 7px; margin: 8px 0; font-size: 13px; }
+[data-mock-player-panel] > label, [data-mock-teams-panel] > label { display: flex; align-items: center; gap: 7px; margin: 8px 0; font-size: 13px; }
 .mock-player-list > div { display: grid; grid-template-columns: minmax(0,1fr) auto auto; font-size: 13px; }
 .mock-suggestion-note { font-size: 12px; margin: 7px 0; }
 .mock-suggestions { margin-bottom: 14px; }
@@ -291,3 +291,9 @@
 .mock-sheet-grid .mock-sheet-drafted { background: #e9edf3; text-decoration: line-through; }
 .mock-sheet-grid .mock-sheet-drafted strong { color: #56606d; }
 @media (max-width: 1000px) { .mock-sheet-grid { grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); } }
+.mock-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.mock-show-drafted { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.mock-show-drafted[hidden] { display: none; }
+.mock-ranked-drafted { background: #e9edf3; color: #526078; }
+.mock-team-roster { list-style: none; padding: 0; max-height: 57vh; overflow: auto; }
+.mock-team-roster li { display: grid; grid-template-columns: 75px 1fr; gap: 6px; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 12px; }
