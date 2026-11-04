@@ -20,6 +20,8 @@ Open http://127.0.0.1:4173.
 
 - `/nba/discover/rankings/`, `/mlb/discover/rankings/`, and `/nhl/discover/rankings/` now link to live rankings for those sports. NBA and MLB include draft, rest-of-season, and dynasty; NHL includes draft and rest-of-season. Position tabs use each sport's public route map. NBA supports Roto/Categories and Yahoo, ESPN, and CBS points formats. Tables include consensus ranges, eligible positions, and ECR versus ADP when supplied by the public page. Search and sport navigation work on desktop and mobile. Seasons and update dates follow the source, including older lists for some scoring formats. League availability and selected-expert recalculation remain NFL-only.
 
+- `/nfl/adp/overall.php`, `/nba/adp/overall.php`, `/mlb/adp/overall.php`, and `/nhl/adp/overall.php` provide live Average Draft Position tables, linked from the rankings sidebar. Position pages preserve both position and overall rank. NFL includes scoring, Best Ball, Rookies, and Half PPR Superflex routes; NFL and MLB support the seasons supplied by the source. Search, column sorting, source inspection, CSV export, and print controls are implemented. NFL currently exposes the public five-player preview and links to the official sign-in for the full table. Custom source selection and authenticated full NFL tables remain unfinished; published averages are preserved.
+
 Default league views require a connection; they do not substitute fabricated recommendations or projections. Use `?fixture=1` on the My Playbook, Start/Sit, Waiver Central, or member-home route for an explicitly selected development reference with sample data. Live lineup submission and expert voting in Start/Sit are still pending.
 
 ## Live sources
