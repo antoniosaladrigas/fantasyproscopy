@@ -212,3 +212,18 @@
 .mock-league-import a { font-size: 13px; margin-left: 6px; }
 .mock-league-import p { font-size: 12px; margin-top: 6px; }
 .mock-settings label.mock-reversal { display: flex; align-items: center; min-height: 32px; }
+.mock-settings { display: block; width: min(100%, 748px); }
+.mock-config-heading { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.mock-config-heading h1 { margin: 0; font-size: 23px; }
+.mock-config-heading p { font-size: 16px; }
+.mock-settings .mock-league-import { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.mock-settings .mock-league-import h2 { margin-bottom: 12px; font-size: 16px; }
+.mock-detail-groups, .mock-detail-selects, .mock-config-actions { display: flex; flex-wrap: wrap; gap: 12px 30px; align-items: flex-end; padding: 20px 0; }
+.mock-detail-groups { align-items: flex-start; }
+.mock-detail-groups fieldset { margin: 0; padding: 0; border: 0; }
+.mock-detail-groups legend, .mock-detail-selects label { font-size: 14px; font-weight: 600; }
+.mock-detail-groups label { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 14px; }
+.mock-detail-groups input { accent-color: #0869da; margin: 0; }
+.mock-detail-selects select, .mock-detail-selects button { min-height: 42px; min-width: 95px; background: white; }
+.mock-config-actions { border-top: 1px solid var(--line); justify-content: space-between; }
+.mock-config-actions .primary { padding: 8px 18px; }
