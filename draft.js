@@ -313,7 +313,7 @@ export function bindMockDraft() {
   const connection = readConnectedLeague();
   if (!connection) {
     importButton.disabled = true;
-    leagueStatus.textContent = 'Sync a Sleeper league to import its settings.';
+    leagueStatus.textContent = 'Sync a supported league to import its settings.';
   }
   importButton.addEventListener('click', async () => {
     const controls = [...form.elements].filter(control => !control.disabled);
