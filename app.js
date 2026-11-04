@@ -70,7 +70,51 @@ function radar() {
 }
 function dashboard() { return `<div class="dashboard"><div class="dashboard-layout"><div><section class="metrics" aria-label="Team Metrics">${[['▥','Standings','5th','4–4'],['⊙','Avg. Points','131.9','↗ 4.9%'],['♜','Playoff Odds','92%','']].map(([i,l,v,s])=>`<div class="metric"><span class="metric-icon" aria-hidden="true">${i}</span><div><small>${l}</small><strong>${v}<span>${s}</span></strong></div></div>`).join('')}</section><section class="card"><div class="card-title"><h2>Matchup</h2><a href="${base}matchup.php">View Matchup</a></div><div class="matchup-week"><span>Week 9</span></div><div class="matchup-teams"><div class="team-summary"><span class="helmet">F</span><strong>My Team</strong><small>4–4</small></div><div class="projected"><strong>124.45</strong><small>Projected</small></div><span class="versus">vs</span><div class="projected"><strong>109.25</strong><small>Projected</small></div><div class="team-summary"><span class="helmet">F</span><strong>Opponent</strong><small>5–3</small></div></div><div class="odds"><span>66.4%</span><span class="odds-line" aria-hidden="true"><i></i><i></i></span><span>33.6%</span></div></section><div class="charts-bottom"><section class="card"><div class="card-title"><h2>Weekly Points</h2><span class="chart-legend"><span style="color:#2faf86">―</span> You &nbsp; ··· Median</span></div><svg class="linechart" viewBox="0 0 500 180" role="img" aria-label="Weekly points across weeks 4 through 8"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#30b88c" stop-opacity=".15"/><stop offset="1" stop-color="#30b88c" stop-opacity=".02"/></linearGradient></defs><g stroke="#f1f3f5"><path d="M0 0H500M0 80H500M0 160H500"/></g><path d="M0 160C60 100 100 40 155 120S260 153 315 135 430 90 500 50V180H0Z" fill="url(#area)"/><path d="M0 160C60 100 100 40 155 120S260 153 315 135 430 90 500 50" fill="none" stroke="#30b88c" stroke-width="2"/><path d="M0 150C80 80 105 85 160 130S250 150 310 140 410 128 500 150" fill="none" stroke="#cad9d6" stroke-width="2" stroke-dasharray="6 6"/></svg><div class="chart-labels"><span>Wk 4</span><span>Wk 5</span><span>Wk 6</span><span>Wk 7</span><span>Wk 8</span></div></section><section class="card accuracy-card"><h2>Start/Sit Accuracy</h2><div class="accuracy-ring"><strong>93<span style="font-size:18px">%</span></strong><small>Accurate</small></div><p class="up">↗ 17.6% since last wk</p></section></div><section class="card"><div class="card-title"><h2>Expert Suggestions</h2><a href="${paths.start}">View Optimal Lineup</a></div><div class="toolbar" role="tablist" aria-label="Expert Suggestions"><button role="tab" aria-selected="true" data-tab="Lineup">Lineup</button><button role="tab" aria-selected="false" data-tab="Waiver">Waiver</button><button role="tab" aria-selected="false" data-tab="Trade">Trade</button></div><div id="suggestion-content" role="tabpanel"><h3>Lineup Suggestions</h3><p>Start Caleb Williams over Jordan Love.</p><a href="${paths.start}">View Start/Sit Assistant →</a></div></section></div><aside class="dashboard-right"><section class="card"><div class="card-title"><h2>Power Rankings</h2><a href="${base}league-analyzer.php">View Details</a></div>${radar()}</section></aside></div></div>`; }
 function waiver() { return `<div class="page"><section class="card"><div class="card-title"><h2>WAIVER PLAN</h2><span>Week 9</span></div><h3>Upgrade to HOF</h3><p>Unlock with HOF</p><a class="primary" style="display:inline-block;padding:12px 20px;border-radius:6px" href="/premium/">Upgrade to Unlock</a></section><header class="page-header"><h1>Waiver Central</h1></header><section class="card"><div class="card-title"><h2>Position Ranks</h2><div class="toolbar"><button data-period="ROS" aria-pressed="true">ROS</button><button data-period="Week 9" aria-pressed="false">Week 9</button><button data-period="Dynasty" aria-pressed="false">Dynasty</button></div></div><div class="metrics" id="position-ranks">${['QB','RB','WR','TE','K','DST'].map((p,i)=>`<div><strong>${p} |</strong><p>${[2,3,1,1,2,10][i]} of 12</p></div>`).join('')}</div></section><section class="card"><h2>Top Waiver Targets for All Positions</h2><div class="toolbar" style="margin-top:20px" id="waiver-positions">${['Overall','QB','RB','WR','TE','K','DST'].map(p=>`<button data-position="${p}" aria-pressed="${p==='Overall'}">${p}</button>`).join('')}</div><div id="waiver-targets" class="tool-card"></div></section><section class="card"><h2>Waiver Suggestions</h2>${['Minnesota Vikings','Kansas City Chiefs','Houston Texans'].map((name,i)=>`<div class="side-group"><small>Suggestion #${i+1}</small><h3>Add ${name}</h3><p>Drop Washington Commanders</p></div>`).join('')}</section></div>`; }
-function home(){return `<div class="notice" id="consent">BY ACCESSING THIS SITE YOU AGREE TO OUR PRIVACY POLICY AND TERMS OF USE. <button data-action="consent">ACCEPT</button></div><main id="main"><section class="home"><header class="home-nav"><a href="/" class="wordmark">fantasypros</a><nav aria-label="Main navigation"><a href="${base}">My Playbook⌄</a><a href="/draft/">Draft Wizard⌄</a><a href="/nfl/discover/rankings/">Rankings⌄</a><a href="/nfl/discover/research/">Research⌄</a><a href="/nfl/discover/more/">···</a></nav><a class="primary" style="padding:12px 24px;border-radius:6px" href="${base}">My Playbook</a></header><div class="hero"><span class="hero-tag">🔵 &nbsp; Waiver Wire Planner</span><h1>Your Waiver<br>Wire Plan</h1><p>A complete, customized waiver plan tailored to each of your leagues.</p><a class="primary" href="${paths.waiver}">Get Your Waiver Plan &nbsp; →</a><small>Active FantasyPros users double their chances of winning their leagues.</small></div></section><section class="home-below"><div class="public-feed-layout"><div>${renderFeed('public-feed')}</div>${featuredTools()}</div></section></main>`;}
+function home() {
+ const branding = 'https://images.fantasypros.com/images/branding/';
+ const signIn = 'https://www.fantasypros.com/accounts/signin/?next=https://www.fantasypros.com/';
+ const legal = 'https://www.fantasypros.com/about/legal/';
+ return `<div class="notice home-consent" id="consent"${sessionStorage.getItem('rankingsConsent') ? ' hidden' : ''}>
+  BY ACCESSING THIS SITE YOU AGREE TO OUR <a href="${legal}">PRIVACY POLICY AND TERMS OF USE</a>.
+  <button data-action="consent">ACCEPT</button>
+ </div><main id="main"><section class="home">
+  <header class="home-nav">
+    <button class="home-menu-toggle" type="button" data-action="home-menu" aria-controls="home-navigation" aria-expanded="false" aria-label="Menu">☰</button>
+    <a href="/" class="home-brand" aria-label="FantasyPros homepage">
+      <img class="home-brand-wordmark" src="${branding}fantasypros-fullcolor-dark-bg.svg" alt="" width="162" height="34">
+      <img class="home-brand-icon" src="${branding}fantasypros-icon-fullcolor-dark-bg.svg" alt="" width="40" height="40">
+    </a>
+    <nav id="home-navigation" aria-label="Main navigation">
+      <a href="${base}">My Playbook⌄</a><a href="/draft/">Draft Wizard⌄</a>
+      <a href="/nfl/discover/rankings/">Rankings⌄</a><a href="/nfl/discover/research/">Research⌄</a>
+      <a href="/nfl/discover/more/" aria-label="More">···</a>
+    </nav>
+    <div class="home-nav-actions">
+      <a class="home-coach" href="/coach/" aria-label="Coach">${icon('coach')}</a>
+      <button class="home-search" type="button" data-action="search" aria-label="Search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button>
+      <a class="home-premium" href="https://secure.fantasypros.com/plans/" aria-label="Premium">P</a>
+      <a class="primary home-sign-in" href="${signIn}"><span>Log In</span><span>Sign In</span></a>
+    </div>
+  </header>
+  <div class="hero">
+    <span class="hero-tag"><span aria-hidden="true"></span>Waiver Wire Planner</span>
+    <h1>Your Waiver<br>Wire Plan</h1>
+    <p>A complete, customized waiver plan tailored to each of your leagues.</p>
+    <a class="primary" href="${paths.waiver}">Get Your Waiver Plan <span aria-hidden="true">→</span></a>
+    <small>Active FantasyPros users double their chances of winning their leagues.</small>
+  </div>
+  <div class="home-phone" aria-hidden="true"><div class="home-phone-top"><b>9:41</b><i></i><span>▴ ◔ ▰</span></div>
+    <div class="home-phone-bar">fantasypros.com</div><div class="home-phone-preview"><strong>Waiver Plan</strong></div>
+  </div>
+ </section><section class="home-below"><div class="public-feed-layout"><div>${renderFeed('public-feed')}</div>${featuredTools()}</div></section></main>
+ <aside class="home-cookie" aria-label="Privacy"${localStorage.getItem('fpHomeCookieDismissed') ? ' hidden' : ''}>
+   <p>This site stores your preferences in this browser. Visit FantasyPros for its <a href="${legal}">privacy policy and terms of use</a>.</p>
+   <a href="${legal}">Do Not Sell My Personal Information</a>
+   <button type="button" data-action="home-cookie" class="primary">Accept Cookies</button>
+   <button type="button" data-action="home-cookie" class="home-cookie-close" aria-label="Close Cookie Acceptance Banner">×</button>
+ </aside>`;
+}
+
 const app=$('#app');
 const mainContent = current==='news'?renderNews(newsCategory):current==='injuries'?renderInjuries():current==='draft'?renderDraftLanding():current==='mock'?renderMockDraft():current==='calendar'?renderCalendar(calendarPosition,new URLSearchParams(location.search).get('show')):current==='points-allowed'?renderPointsAllowed():current==='projections'?renderProjections(projectionPosition,new URLSearchParams(location.search)):current==='market'?renderMarketValues(route):current==='rankings'?renderRankings(route):current==='memberhome'?renderMemberHome():current==='feed'?`<div class="standalone-feed">${feedPromotion()}<div class="public-feed-layout"><div>${renderFeed()}</div>${featuredTools()}</div></div>`:current==='sync'?renderLeagueConnect():
  current==='dashboard'&&fixtureMode?dashboard():current==='start'&&fixtureMode?renderStartSit(roster):current==='waiver'&&fixtureMode?waiver():
@@ -109,7 +153,9 @@ document.addEventListener('click',e=>{
  const action=button.dataset.action;
  if(action==='close-dialog')closeDialog();
  if(action==='search')searchDialog();
- if(action==='consent'){$('#consent').hidden=true;if(['rankings','calendar'].includes(current))sessionStorage.setItem('rankingsConsent','1');}
+ if(action==='home-menu'){const open=$('.home-nav').classList.toggle('home-menu-open');button.setAttribute('aria-expanded',String(open));}
+ if(action==='home-cookie'){$('.home-cookie').hidden=true;localStorage.setItem('fpHomeCookieDismissed','1');}
+ if(action==='consent'){$('#consent').hidden=true;if(['home','rankings','calendar'].includes(current))sessionStorage.setItem('rankingsConsent','1');}
  if(action==='menu'){const target=$('.global-shell')||$('.sidebar');const open=target.classList.toggle(target.classList.contains('global-shell')?'menu-open':'open');button.setAttribute('aria-expanded',open);}
  if(action==='league'){const saved=readConnectedLeague();showDialog('League Selector',saved?`<h3>Fantasy Leagues</h3><a class="side-link" href="${base}my-team.php">${escapeHtml(saved.name||'Sleeper League')}</a><a class="side-link" href="/myleagues/league-sync/">Sync another league →</a>`:'<a class="side-link" href="/myleagues/league-sync/">Sync Your League →</a>');}
  if(action==='notifications')showDialog('Notifications','<p class="empty">No new notifications.</p>');
