@@ -15,7 +15,9 @@ function element(tag, text) {
 }
 
 export function bindTradeAnalyzer(root, snapshot, own, teamName) {
-  root.querySelector('[data-trade-activity]').addEventListener('click', () => openTradeActivity(snapshot, teamName));
+  const activity=root.querySelector('[data-trade-activity]');
+  activity.hidden=snapshot.provider!=='sleeper';
+  if(!activity.hidden)activity.addEventListener('click',()=>openTradeActivity(snapshot,teamName));
   const teams = snapshot.rosters.filter(roster => roster.id !== own.id);
   const status = root.querySelector('[role="status"]');
   if (!teams.length) {
