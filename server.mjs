@@ -1,5 +1,6 @@
 import { createPlayingProvider } from './providers/playing.mjs';
 import { createStatsProvider } from './providers/stats.mjs';
+import { createExpertBallotsProvider } from './providers/expert-ballots.mjs';
 import { createAdpProvider } from './providers/adp.mjs';
 import { createInjuryProvider, createNewsProvider } from './providers/injuries.mjs';
 import { createEspnProvider, EspnError } from './providers/espn.mjs';
@@ -27,6 +28,9 @@ const news=createNewsProvider();
 const adp=createAdpProvider();
 const playing=createPlayingProvider();
 const stats=createStatsProvider();
+const ballots=createExpertBallotsProvider(rankings);
+assets.set('/waiver-assistant.js',['waiver-assistant.js','text/javascript']);
+assets.set('/waiver-analysis.js',['waiver-analysis.js','text/javascript']);
 assets.set('/player-lists.js',['player-lists.js','text/javascript']);
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
@@ -37,6 +41,12 @@ async function api(req,res,url){
  if(inFlight>=8)return sendJson(res,429,{error:'Too many requests. Try again shortly.'},{'Retry-After':'2'});
  const p=url.searchParams;inFlight++;
  try{
+  if(url.pathname==='/api/expert-ballots'){
+   const selected=p.get('experts');
+   if(selected!==null&&!/^\d{1,8}(,\d{1,8}){0,11}$/.test(selected))return sendJson(res,400,{error:'Select between 1 and 12 published experts.'});
+   const data=await ballots(p.get('path'),selected===null?undefined:selected.split(',').map(Number));
+   return data?sendJson(res,200,data):sendJson(res,400,{error:'Expert lists are unavailable for this selection.'});
+  }
   if(url.pathname==='/api/stats'){
    const data=await stats(p.get('position'),p.get('year'),p.get('scoring'));
    return data?sendJson(res,200,data):sendJson(res,400,{error:'Unknown statistics selection'});
