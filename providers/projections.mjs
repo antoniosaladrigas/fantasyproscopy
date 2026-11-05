@@ -17,8 +17,9 @@ export function parseProjections(html) {
     subtitle: report.subtitle,
     groups: (report.table.headerGroups ?? []).filter(group => Number.isInteger(group.colspan) && group.colspan > 0)
       .map(group => ({ label: group.label, span: group.colspan })),
-    fields: fields.map(field => ({ label: field.label, decimals: Number.isInteger(field.decimals) ? Math.min(4, Math.max(0, field.decimals)) : 0 })),
+    fields: fields.map(field => ({ key: field.key, label: field.label, decimals: Number.isInteger(field.decimals) ? Math.min(4, Math.max(0, field.decimals)) : 0 })),
     rows: report.table.rows.filter(row => typeof row.player?.name === 'string').map(row => ({
+      id: String(row.player.id ?? row.id ?? ''),
       name: row.player.name,
       team: row.player.team,
       stats: fields.slice(1).map(({ key }) => typeof row[key] === 'number' || typeof row[key] === 'string' ? row[key] : null),
