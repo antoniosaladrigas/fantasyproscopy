@@ -447,3 +447,48 @@
 @media(min-width:761px) and (max-width:1400px){.playing-filters nav{min-width:250px;justify-content:space-between}.playing-search{order:1;flex-basis:calc(100% - 280px)}.playing-chance{order:2;margin-left:0}.playing-mine{margin-left:auto}}
 
 .sidebar .team-picker[hidden]{display:none}
+/* Connected league player lists */
+.workspace:has(.player-list-page){padding:64px 0 40px}
+.player-list-page{max-width:1162px;margin:auto;padding:16px 24px;color:#26323d}
+.player-list-positions{display:flex;gap:24px;align-items:center;border-bottom:1px solid #e4e7eb;overflow:auto;white-space:nowrap;padding-bottom:0}
+.player-list-positions button,.player-list-views button,.player-list-notes button{border:0;background:none;color:#596b7a;font:inherit;cursor:pointer}
+.player-list-positions button{padding:0 0 9px;border-bottom:2px solid transparent;border-radius:0;font-size:13px}
+.player-list-positions button[aria-pressed=true]{color:#283640;font-weight:600;border-bottom-color:#347cc2}
+.player-list-controls{display:flex;align-items:center;gap:20px;margin:24px 0 18px;flex-wrap:wrap;font-size:13px}
+.player-list-views{display:flex;padding:0;gap:8px}
+.player-list-views button{padding:11px 16px;border-radius:24px;font-size:13px}
+.player-list-views button[aria-pressed=true]{background:#0870d5;color:white}
+.player-list-controls select{border:1px solid #d2d9e0;background:#fff;border-radius:4px;padding:8px;color:#354655;font:inherit}
+.player-list-controls>label{margin-left:auto;white-space:nowrap;display:flex;align-items:center;gap:5px}
+#player-list-status{color:#74818b;font-size:12px;min-height:18px}
+#player-list-status[data-ready=true]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);margin:0}
+.player-list-group{margin:20px 0 28px}
+.player-list-group h2{font-size:18px;color:#283b4b;margin:0 0 12px;font-weight:700}
+.player-list-table-wrap{overflow-x:auto;background:#fff;border:1px solid #dce2e7;border-radius:4px}
+.player-list-group table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.player-list-group th{background:#fff;text-transform:uppercase;font-size:10px;color:#283640;letter-spacing:.1px;padding:10px 12px;text-align:center;font-weight:600;border-right:1px solid #e5e5e5}
+.player-list-group th:nth-child(2){text-align:left}
+.player-list-stat-groups th{border-bottom:1px solid #e5e5e5;text-align:center!important}
+.player-list-stat-groups th:first-child{text-align:left!important}
+.player-list-group td{padding:6px 10px;text-align:center;border-top:1px solid #e6ebef;border-right:1px solid #e9e9e9;height:50px}
+.player-list-group tbody tr:nth-child(odd):not(.player-list-owned){background:#f4f4f4}
+.player-list-group td:nth-child(2){text-align:left;min-width:220px}
+.player-list-bio{display:flex;align-items:center;gap:9px}
+.player-list-bio img{width:32px;height:32px;object-fit:contain}
+.player-list-bio a{font-weight:600;color:#147b9d;text-decoration:none;font-size:12px}
+.player-list-bio small{display:block;font-size:10px;color:#83909c;margin-top:4px}
+.player-list-group td>small{display:block;color:#7c8c9b;font-size:10px;margin-top:4px}
+.player-list-action{display:inline-flex;align-items:center;justify-content:center;background:#edf5fb;border:0;border-radius:4px;color:#007cc5;font-size:18px;width:29px;height:27px;text-decoration:none;cursor:pointer}
+.player-list-stars{color:#4b75af;letter-spacing:0;font-size:14px}.player-list-stars>span{color:#c8c8c8}
+.player-list-owned{background:#edf7ff}
+.player-list-owner{max-width:150px;white-space:normal}
+.player-list-notes{min-width:180px;max-width:310px;text-align:left!important}
+.player-list-notes button{padding:0;color:#007bc3;font-size:12px}
+.player-list-game{min-width:75px}.player-list-game small{display:block;margin-top:5px}.player-list-game .player-list-stars{font-size:9px;letter-spacing:0}
+.player-list-points{font-weight:700;color:#283e50}
+.player-list-note,.player-list-source{font-size:12px;color:#798795;line-height:1.6}
+.player-list-dialog{border:1px solid #d9e0e6;border-radius:8px;max-width:580px;width:calc(100% - 32px);padding:24px;color:#304355}
+.player-list-dialog::backdrop{background:#15253890}.player-list-dialog header{display:flex;align-items:center;justify-content:space-between;gap:20px}.player-list-dialog h2{font-size:20px;margin:0}.player-list-dialog header button{background:none;border:0;font-size:28px;cursor:pointer}.player-list-dialog-body{font-size:14px;line-height:1.7}.player-list-dialog-body h3{font-size:15px}
+@media(min-width:761px){.player-list-controls{position:relative}.player-list-controls>label{position:absolute;right:165px;top:66px}.player-list-controls>select{position:absolute;right:0;top:60px;font-size:10px;width:150px;padding:5px}.player-list-group:first-child h2{padding-right:340px}}
+@media(max-width:760px){.workspace:has(.player-list-page){padding:124px 0 40px}}
+@media(max-width:700px){.player-list-page{padding:20px 12px}.player-list-positions{gap:23px;font-size:13px}.player-list-controls{gap:12px;margin:18px 0 12px}.player-list-views{width:100%;justify-content:space-between}.player-list-views button{padding:7px 9px;font-size:12px}.player-list-group td,.player-list-group th{padding-left:8px;padding-right:8px}.player-list-group td:nth-child(2){min-width:182px}.player-list-bio img{width:32px;height:32px}.player-list-group h2{font-size:16px}}
