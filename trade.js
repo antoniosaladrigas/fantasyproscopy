@@ -32,6 +32,9 @@ export function bindTradeAnalyzer(root, snapshot, own, teamName) {
   let rankingStatus = 'Loading live rest-of-season ranks…';
   const away = new Set();
   const receive = new Set();
+  const target = new URLSearchParams(location.search).get('target');
+  const targetTeam = target && teams.find(team => [...team.playerIds,...team.reserveIds,...team.taxiIds].includes(target));
+  if (targetTeam) { partner = targetTeam; receive.add(target); }
 
   function renderResult() {
     result.replaceChildren();
