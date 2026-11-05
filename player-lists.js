@@ -71,11 +71,10 @@ export async function bindPlayerList(type){
       const own=ownership(player)==='mine',owner=owners.get(playerKey(player));
       if(type==='taken')return `<td class="player-list-owner">${esc(owner?.name||'—')}</td><td>${!own&&owner?`<a class="player-list-action" href="${base}trade-analyzer.php?${new URLSearchParams({target:owner.id})}" aria-label="Trade for ${esc(player.name)}">⇄</a>`:'—'}</td>`;
       const host=hostPlayersLink(connection);
-      return `<td><button class="player-list-action" data-list-analyze="${esc(player.id)}" aria-label="Analyze ${esc(player.name)}">▥</button></td><td>${!own&&host?`<a class="player-list-action" href="${esc(host)}" target="_blank" rel="noopener noreferrer" title="Open ${connection.provider==='espn'?'ESPN Add Players':'Sleeper league'} to add ${esc(player.name)}" aria-label="Add ${esc(player.name)} on ${connection.provider==='espn'?'ESPN':'Sleeper'}">＋</a>`:'—'}</td>`;
+      return `<td>${!own?`<a class="player-list-action" href="${base}waiver-wire-analyzer.php?add=${encodeURIComponent(player.id)}" aria-label="Analyze ${esc(player.name)}">▥</a>`:'—'}</td><td>${!own&&host?`<a class="player-list-action" href="${esc(host)}" target="_blank" rel="noopener noreferrer" title="Open ${connection.provider==='espn'?'ESPN Add Players':'Sleeper league'} to add ${esc(player.name)}" aria-label="Add ${esc(player.name)} on ${connection.provider==='espn'?'ESPN':'Sleeper'}">＋</a>`:'—'}</td>`;
     }
     const opponent=player=>`${esc(player.opponent||(player.bye===currentWeek?'BYE':'—'))}${player.kickoff?`<small>${esc(new Date(player.kickoff*1000).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}))} ET</small>`:''}`;
     const stars=value=>value?`<span class="player-list-stars" aria-label="${value} out of 5 stars">${'★'.repeat(value)}<span>${'★'.repeat(5-value)}</span></span>`:'—';
-    let shown=new Map();
     async function draw(){
       const current=++request,view=state.view,period=['statistics','schedule'].includes(view)?'weekly':state.period;
       tables.replaceChildren();delete tables.dataset.view;delete status.dataset.ready;status.textContent='Loading live '+view+'…';note.textContent='';
@@ -98,7 +97,7 @@ export async function bindPlayerList(type){
           for(const result of results)if(result.status==='fulfilled')reports.set(...result.value);
         }
         if(current!==request)return;
-        shown=new Map(selected.map(p=>[String(p.id),p]));let count=0;
+        let count=0;
         for(const position of active){
           const rows=selected.filter(p=>p.position===position).slice(0,state.position==='All'?limits[position]:Infinity);if(!rows.length)continue;count+=rows.length;
           const report=reports.get(position),reportRows=new Map((report?.rows??[]).map(row=>[row.id?String(row.id):playerKey({...row,position}),row]));
@@ -132,8 +131,6 @@ export async function bindPlayerList(type){
       const pos=event.target.closest('[data-list-position]'),view=event.target.closest('[data-list-view]');
       if(pos){state.position=pos.dataset.listPosition;draw();return;}
       if(view){state.view=view.dataset.listView;if(state.view==='projections'&&state.period==='ros'){state.period='weekly';range.value='weekly';}draw();return;}
-      const analyze=event.target.closest('[data-list-analyze]');
-      if(analyze){const player=shown.get(analyze.dataset.listAnalyze);if(!player)return;const ranks=await get('/api/rankings',{path:overallPath('ros',scoring)}).catch(()=>null);if(String(ranks?.year)!==season)return openDialog('Player Comparison','Rest-of-season rankings are unavailable.');const ranked=new Map(ranks.players.map(p=>[playerKey(p),p]));const add=ranked.get(playerKey(player));const bench=mine.benchIds.map(id=>ranked.get(playerKey(snapshot.players[id]??{}))).filter(p=>p&&p.position===player.position).sort((a,b)=>a.rank-b.rank);openDialog('Analyze '+player.name,`<p>Rest-of-season consensus comparison · ${esc(scoring)}</p><p>${esc(player.name)}: ${add?'Overall '+add.rank:'Unranked'}</p><h3>Your bench at ${esc(player.position)}</h3>${bench.length?'<ul>'+bench.map(p=>`<li>${esc(p.name)} · Overall ${p.rank}</li>`).join('')+'</ul>':'<p>No ranked bench players at this position.</p>'}<p>This read-only rank comparison does not submit a waiver claim.</p>`);return;}
       const news=event.target.closest('[data-list-news]');if(news){openDialog(news.dataset.playerName+' News','<p role="status">Loading headlines…</p>');try{const data=await get('/api/playing',{slug:news.dataset.listNews});const body=document.querySelector('#player-list-dialog .player-list-dialog-body');if(body)body.innerHTML=(data.headlines.length?data.headlines.map(n=>`<h3>${esc(n.title)}</h3>`).join(''):'<p>No recent public headlines.</p>')+`<a href="https://www.fantasypros.com/nfl/news/${news.dataset.listNews}.php">Read news on FantasyPros</a>`;}catch{const body=document.querySelector('#player-list-dialog .player-list-dialog-body');if(body)body.textContent='Headlines are temporarily unavailable.';}}
     });
     root.querySelector('#player-list-mine').addEventListener('change',event=>{state.showMine=event.target.checked;draw();});
