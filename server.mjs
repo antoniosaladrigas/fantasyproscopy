@@ -1,4 +1,5 @@
 import { createPlayingProvider } from './providers/playing.mjs';
+import { createStatsProvider } from './providers/stats.mjs';
 import { createAdpProvider } from './providers/adp.mjs';
 import { createInjuryProvider, createNewsProvider } from './providers/injuries.mjs';
 import { createEspnProvider, EspnError } from './providers/espn.mjs';
@@ -25,6 +26,8 @@ const injuries=createInjuryProvider();
 const news=createNewsProvider();
 const adp=createAdpProvider();
 const playing=createPlayingProvider();
+const stats=createStatsProvider();
+assets.set('/player-lists.js',['player-lists.js','text/javascript']);
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
@@ -34,6 +37,10 @@ async function api(req,res,url){
  if(inFlight>=8)return sendJson(res,429,{error:'Too many requests. Try again shortly.'},{'Retry-After':'2'});
  const p=url.searchParams;inFlight++;
  try{
+  if(url.pathname==='/api/stats'){
+   const data=await stats(p.get('position'),p.get('year'),p.get('scoring'));
+   return data?sendJson(res,200,data):sendJson(res,400,{error:'Unknown statistics selection'});
+  }
   if(url.pathname==='/api/playing/search'){
    const data=await playing.search(p.get('q'));
    return data?sendJson(res,200,data):sendJson(res,400,{error:'Enter a player name between 2 and 60 characters'});
