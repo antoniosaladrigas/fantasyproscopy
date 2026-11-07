@@ -35,6 +35,9 @@ assets.set('/start.js',['start.js','text/javascript']);
 assets.set('/start-comparison.js',['start-comparison.js','text/javascript']);
 assets.set('/start.css',['start.css','text/css']);
 assets.set('/player-lists.js',['player-lists.js','text/javascript']);
+assets.set('/league-recap.js',['league-recap.js','text/javascript']);
+assets.set('/post-game-analysis.js',['post-game-analysis.js','text/javascript']);
+assets.set('/league-recap.css',['league-recap.css','text/css']);
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
@@ -101,6 +104,8 @@ async function api(req,res,url){
    return sendJson(res,404,{error:'Unknown rankings page'});
   }
   if(url.pathname==='/api/feed')return sendJson(res,200,await publicFeed());
+  if(url.pathname==='/api/leagues/espn/results')return sendJson(res,200,await espn.getLeagueResults({leagueId:p.get('league_id')||'',season:p.get('season')||''}));
+  if(url.pathname==='/api/leagues/espn/transactions')return sendJson(res,403,{error:'ESPN requires member access for transaction activity. Open your league’s Recent Activity page.'});
   if(url.pathname==='/api/leagues/espn/snapshot'){
    const week=p.get('week');
    if(week!==null&&!/^\d{1,2}$/.test(week))return sendJson(res,400,{error:'Enter a valid week.'});
@@ -109,6 +114,8 @@ async function api(req,res,url){
   if(url.pathname==='/api/leagues/sleeper/state')return sendJson(res,200,await sleeper.getState());
   if(url.pathname==='/api/leagues/sleeper/connect')return sendJson(res,200,await sleeper.connectUser({username:p.get('username')||'',season:p.get('season')||undefined}));
   if(url.pathname==='/api/leagues/sleeper/draft')return sendJson(res,200,await sleeper.getLeagueDraft(p.get('league_id')||''));
+  if(url.pathname==='/api/leagues/sleeper/results')return sendJson(res,200,await sleeper.getLeagueResults({leagueId:p.get('league_id')||''}));
+  if(url.pathname==='/api/leagues/sleeper/transactions')return sendJson(res,200,await sleeper.getLeagueTransactions(p.get('league_id')||'',Number(p.get('week'))));
   if(url.pathname==='/api/leagues/sleeper/trades'){
    return sendJson(res,200,await sleeper.getTradeActivity(p.get('league_id')||'',Number(p.get('week'))));
   }
