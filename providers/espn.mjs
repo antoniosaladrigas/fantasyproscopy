@@ -108,6 +108,52 @@ export function normalizeEspnLeague(raw, teams, selectedWeek) {
   };
 }
 
+/** Completed scoring weeks only; future/default zeroes are not historical scores. */
+export function normalizeEspnResults(raw) {
+  if (!positiveId(raw?.id) || !/^20\d{2}$/.test(String(raw.seasonId)) || !Array.isArray(raw.teams) || !raw.teams.length || !Array.isArray(raw.schedule)) {
+    throw new EspnError('ESPN did not return a complete public schedule.');
+  }
+  const teams = raw.teams.map(team => {
+    if (!positiveId(team?.id)) throw new EspnError('ESPN returned an invalid schedule team.');
+    const record = team.record?.overall ?? {};
+    return { id: team.id, name: typeof team.name === 'string' && team.name ? team.name : [team.location, team.nickname].filter(value => typeof value === 'string' && value).join(' ') || 'Team ' + team.id,
+      record: { wins: finite(record.wins), losses: finite(record.losses), ties: finite(record.ties) },
+      pointsFor: finite(record.pointsFor), pointsAgainst: finite(record.pointsAgainst) };
+  });
+  const teamIds = new Set(teams.map(team => team.id));
+  if (teamIds.size !== teams.length) throw new EspnError('ESPN returned duplicate schedule teams.');
+  const validWeek = value => Number.isInteger(value) && value >= 1 && value <= 22;
+  const currentWeek = validWeek(raw.scoringPeriodId) ? raw.scoringPeriodId : validWeek(raw.status?.latestScoringPeriod) ? raw.status.latestScoringPeriod : null;
+  const firstWeek = validWeek(raw.status?.firstScoringPeriod) ? raw.status.firstScoringPeriod : 1;
+  const periods = raw.settings?.scheduleSettings?.matchupPeriods ?? {};
+  const grouped = new Map();
+  for (const matchup of raw.schedule) {
+    if (!positiveId(matchup?.matchupPeriodId)) throw new EspnError('ESPN returned an invalid matchup period.');
+    const supplied = periods[matchup.matchupPeriodId];
+    const periodWeeks = (Array.isArray(supplied) ? supplied : [matchup.matchupPeriodId]).filter(validWeek).filter((value, index, values) => values.indexOf(value) === index).sort((a, b) => a - b);
+    if (!periodWeeks.length) continue;
+    const sides = [matchup.home, matchup.away].filter(side => positiveId(side?.teamId));
+    if (!sides.length || sides.some(side => !teamIds.has(side.teamId)) || new Set(sides.map(side => side.teamId)).size !== sides.length) throw new EspnError('ESPN returned an unknown matchup team.');
+    const decided = ['HOME', 'AWAY', 'TIE'].includes(matchup.winner);
+    for (const week of periodWeeks) {
+      if (week < firstWeek || (currentWeek !== null && week > currentWeek)) continue;
+      const past = currentWeek !== null && week < currentWeek;
+      const final = decided && week === periodWeeks.at(-1);
+      const scores = sides.map(side => ({ rosterId: side.teamId,
+        score: finite(side.pointsByScoringPeriod?.[week]) ?? (periodWeeks.length === 1 && decided ? finite(side.totalPoints) : null) }));
+      const complete = (past || decided) && scores.every(side => side.score !== null);
+      if (!grouped.has(week)) grouped.set(week, []);
+      grouped.get(week).push({ id: matchup.id, periodId: matchup.matchupPeriodId, multiweek: periodWeeks.length > 1, bye: sides.length < 2, teams: scores,
+        complete, final, outcome: final ? matchup.winner : null,
+        winnerRosterId: final && matchup.winner !== 'TIE' ? (matchup.winner === 'HOME' ? matchup.home?.teamId : matchup.away?.teamId) ?? null : null });
+    }
+  }
+  const weeks = [...grouped].sort(([a], [b]) => a - b).filter(([, matches]) => matches.length && matches.every(match => match.complete)).map(([week, matches]) => ({ week,
+    matchups: matches.map(({ complete, ...match }) => match) }));
+  return { provider: 'espn', league: { id: String(raw.id), name: typeof raw.settings?.name === 'string' && raw.settings.name ? raw.settings.name : 'ESPN league', season: String(raw.seasonId) }, teams, weeks,
+    currentWeek, firstWeek, completedThroughWeek: weeks.at(-1)?.week ?? null };
+}
+
 export function createEspnProvider({ fetchImpl = fetch, now = Date.now } = {}) {
   const cache = new Map();
   async function request(url, ttl = 60000) {
@@ -138,6 +184,14 @@ export function createEspnProvider({ fetchImpl = fetch, now = Date.now } = {}) {
     }
   }
   return {
+    async getLeagueResults({ leagueId, season } = {}) {
+      validateEspnSelection(leagueId, season);
+      const url = new URL(API + season + '/segments/0/leagues/' + leagueId);
+      for (const view of ['mSettings', 'mTeam', 'mMatchupScore']) url.searchParams.append('view', view);
+      const raw = await request(url);
+      if (String(raw.id) !== leagueId || String(raw.seasonId) !== String(season)) throw new EspnError('ESPN returned a different league or season.');
+      return normalizeEspnResults(raw);
+    },
     async getLeagueSnapshot({ leagueId, season, week } = {}) {
       validateEspnSelection(leagueId, season, week);
       const url = new URL(API + season + '/segments/0/leagues/' + leagueId);
