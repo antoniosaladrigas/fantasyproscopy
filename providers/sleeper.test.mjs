@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSleeperProvider, SleeperError, normalizeRoster, normalizeMatchups } from './sleeper.mjs';
+import { createSleeperProvider, SleeperError, normalizeRoster, normalizeMatchups, normalizeTransactions } from './sleeper.mjs';
 
 const league = { league_id: '10001', sport: 'nfl', season: '2026', name: 'Test League', total_rosters: 2, roster_positions: ['QB','RB','FLEX','BN','IR'], settings: { leg: 9 }, scoring_settings: { rec: 1 }, status: 'in_season' };
 const state = { season: '2026', league_season: '2026', week: 9, display_week: 9, season_type: 'regular' };
@@ -100,4 +100,85 @@ test('regular response cache is bounded and evicts the least recently used key',
  let calls=0;const adapter=createSleeperProvider({maxCacheEntries:2,fetchImpl:async()=>{calls++;return new Response(JSON.stringify(users[0]));}});
  await adapter.getUser('alpha');await adapter.getUser('beta');await adapter.getUser('alpha');assert.equal(calls,2);
  await adapter.getUser('gamma');await adapter.getUser('beta');assert.equal(calls,4);
+});
+
+test('league results include completed zero, tied and bye scores but exclude the current week and account fields',async()=>{
+ const tied=matchups.map(row=>({...row,points:10.25,custom_points:null,players_points:{secret:99}}));
+ const byes=matchups.map(row=>({...row,matchup_id:null}));
+ const f=fixtures({'/state/nfl':{...state,week:4},'/league/10001/users':[{...users[0],email:'private@example.invalid'}],
+  '/league/10001/matchups/1':matchups,'/league/10001/matchups/2':tied,'/league/10001/matchups/3':byes});
+ const result=await createSleeperProvider({fetchImpl:f.fetchImpl}).getLeagueResults({leagueId:'10001'});
+ assert.equal(result.currentWeek,4);assert.equal(result.completedThroughWeek,3);assert.deepEqual(result.weeks.map(row=>row.week),[1,2,3]);
+ assert.equal(result.weeks[0].matchups[0].teams[0].score,0);
+ assert.equal(result.weeks[0].matchups[0].final,true);
+ assert.deepEqual(result.weeks[1].matchups[0].teams.map(row=>row.score),[10.25,10.25]);
+ assert(result.weeks[2].matchups.every(matchup=>matchup.bye));
+ assert.equal(result.teams[0].name,'Example Team');assert.equal(result.teams[0].pointsFor,850.07);
+ assert.deepEqual(result.teams[0].userIds,['20001']);
+ assert.deepEqual(result.teams[0].record,{wins:4,losses:3,ties:1});assert(Object.isFrozen(result.weeks[0].matchups));
+ const serialized=JSON.stringify(result);assert(!serialized.includes('private@example.invalid'));assert(!serialized.includes('ownerId'));assert(!serialized.includes('playerPoints'));assert(!serialized.includes('secret'));
+ assert(!f.calls.some(call=>call.url.endsWith('/players/nfl')||call.url.endsWith('/matchups/4')));
+});
+
+test('league results do not invent completed history for unknown historical or pre-draft leagues',async()=>{
+ for(const leagueOverride of [{season:'2025'},{status:'pre_draft'}]){
+  const f=fixtures({'/league/10001':{...league,...leagueOverride}});
+  const result=await createSleeperProvider({fetchImpl:f.fetchImpl}).getLeagueResults({leagueId:'10001'});
+  assert.deepEqual(result.weeks,[]);assert.equal(result.completedThroughWeek,leagueOverride.status==='pre_draft'?0:null);
+  assert(!f.calls.some(call=>call.url.includes('/matchups/')));
+ }
+ const f=fixtures({'/league/10001':{...league,season:'2025',status:'complete',settings:{leg:99}}});
+ const result=await createSleeperProvider({fetchImpl:f.fetchImpl}).getLeagueResults({leagueId:'10001'});
+ assert.equal(result.completedThroughWeek,null);assert(result.warnings.length);
+});
+
+test('completed league history is bounded to eighteen weeks and shares a three-request history limit',async()=>{
+ let active=0,maximum=0,historyCalls=0;
+ const fetchImpl=async url=>{
+  const path=new URL(url).pathname.replace('/v1','');
+  const leagueId=path.split('/')[2];let body;
+  if(path==='/state/nfl')body=state;
+  else if(/^\/league\/\d+$/.test(path))body={...league,league_id:leagueId,season:'2025',status:'complete',settings:{leg:20}};
+  else if(path.endsWith('/users'))body=users;
+  else if(path.endsWith('/rosters'))body=rosters;
+  else if(path.includes('/matchups/')){
+   const selectedWeek=Number(path.split('/').at(-1));assert(selectedWeek<=18);historyCalls++;active++;maximum=Math.max(maximum,active);
+   await new Promise(resolve=>setTimeout(resolve,2));active--;body=matchups;
+  }
+  return new Response(JSON.stringify(body),{headers:{'content-type':'application/json'}});
+ };
+ const adapter=createSleeperProvider({fetchImpl});
+ const results=await Promise.all(['10001','10002'].map(leagueId=>adapter.getLeagueResults({leagueId})));
+ assert(results.every(result=>result.completedThroughWeek===18&&result.weeks.length===18&&result.currentWeek===null));
+ assert.equal(historyCalls,36);assert(maximum<=3);
+});
+
+test('transaction activity preserves free-agent, waiver and trade facts without creator or private metadata',async()=>{
+ const tx=[
+  {transaction_id:'30001',type:'trade',status:'complete',status_updated:10,roster_ids:[1,2],adds:{'1':2},drops:{'1':1},creator:'private-creator',metadata:{email:'private@example.invalid'},draft_picks:[{season:'2027',round:2,previous_owner_id:1,owner_id:2}],waiver_budget:[{sender:2,receiver:1,amount:5}]},
+  {transaction_id:'30002',type:'free_agent',status:'complete',status_updated:20,roster_ids:[1,1,-1],adds:{'2':1,'invalid&player':2,'3':0},drops:{'4':1}},
+  {transaction_id:'30003',type:'waiver',status:'failed',status_updated:30,roster_ids:[2],adds:null,drops:null},
+  {transaction_id:'30003',type:'waiver',status:'complete',status_updated:40},
+  {transaction_id:'unsafe&tx',type:'trade',status:'complete'},
+ ];
+ assert.throws(()=>normalizeTransactions(null),error=>error.code==='INVALID_UPSTREAM_RESPONSE');
+ const f=fixtures({'/league/10001/transactions/9':tx}),adapter=createSleeperProvider({fetchImpl:f.fetchImpl});
+ const result=await adapter.getLeagueTransactions('10001',9),legacy=await adapter.getTradeActivity('10001',9);
+ assert.deepEqual(result.transactions.map(row=>[row.id,row.type,row.status]),[['30003','waiver','complete'],['30002','free_agent','complete'],['30001','trade','complete']]);
+ assert.equal(result.transactions[0].updated,40);
+ assert.deepEqual(result.transactions[1].teams,[1]);assert.deepEqual(result.transactions[1].adds,{'2':1});
+ assert.deepEqual(result.players['1'],{id:'1',name:'One Player',position:'QB',team:'BUF'});
+ assert.deepEqual(legacy.players,{'1':'One Player'});assert.equal(legacy.trades.length,1);assert.equal(legacy.trades[0].type,undefined);
+ assert.deepEqual(legacy.trades[0].picks,[{season:'2027',round:2,from:1,to:2}]);
+ assert.deepEqual(legacy.trades[0].budget,[{amount:5,from:2,to:1}]);
+ const serialized=JSON.stringify(result);assert(!serialized.includes('private-creator'));assert(!serialized.includes('private@example.invalid'));
+ assert.equal(f.calls.filter(call=>call.url.includes('/transactions/')).length,1);assert.equal(f.calls.filter(call=>call.url.endsWith('/players/nfl')).length,1);
+ await assert.rejects(adapter.getLeagueTransactions('../private',9),error=>error.code==='INVALID_INPUT');
+ await assert.rejects(adapter.getLeagueTransactions('10001',0),error=>error.code==='INVALID_INPUT');
+});
+
+test('legacy trade-only activity does not download player metadata for unrelated free-agent moves',async()=>{
+ const f=fixtures({'/league/10001/transactions/9':[{transaction_id:'30001',type:'free_agent',status:'complete',adds:{'1':1}}]});
+ assert.deepEqual(await createSleeperProvider({fetchImpl:f.fetchImpl}).getTradeActivity('10001',9),{trades:[],players:{}});
+ assert(!f.calls.some(call=>call.url.endsWith('/players/nfl')));
 });
