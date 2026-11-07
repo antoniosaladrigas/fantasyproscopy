@@ -31,6 +31,9 @@ const stats=createStatsProvider();
 const ballots=createExpertBallotsProvider(rankings);
 assets.set('/waiver-assistant.js',['waiver-assistant.js','text/javascript']);
 assets.set('/waiver-analysis.js',['waiver-analysis.js','text/javascript']);
+assets.set('/start.js',['start.js','text/javascript']);
+assets.set('/start-comparison.js',['start-comparison.js','text/javascript']);
+assets.set('/start.css',['start.css','text/css']);
 assets.set('/player-lists.js',['player-lists.js','text/javascript']);
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
@@ -43,12 +46,14 @@ async function api(req,res,url){
  try{
   if(url.pathname==='/api/expert-ballots'){
    const selected=p.get('experts');
-   if(selected!==null&&!/^\d{1,8}(,\d{1,8}){0,11}$/.test(selected))return sendJson(res,400,{error:'Select between 1 and 12 published experts.'});
-   const data=await ballots(p.get('path'),selected===null?undefined:selected.split(',').map(Number));
+   if(selected!==null&&!/^\d{1,8}(,\d{1,8}){0,127}$/.test(selected))return sendJson(res,400,{error:'Select between 1 and 128 published experts.'});
+   const data=await ballots(p.get('path'),selected===null?undefined:selected.split(',').map(Number),{all:p.get('all')==='1'});
    return data?sendJson(res,200,data):sendJson(res,400,{error:'Expert lists are unavailable for this selection.'});
   }
   if(url.pathname==='/api/stats'){
-   const data=await stats(p.get('position'),p.get('year'),p.get('scoring'));
+   const week=p.get('week');
+   if(week!==null&&!/^\d{1,2}$/.test(week))return sendJson(res,400,{error:'Enter a valid statistics week.'});
+   const data=await stats(p.get('position'),p.get('year'),p.get('scoring'),week===null?undefined:Number(week));
    return data?sendJson(res,200,data):sendJson(res,400,{error:'Unknown statistics selection'});
   }
   if(url.pathname==='/api/playing/search'){
