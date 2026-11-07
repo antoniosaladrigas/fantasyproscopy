@@ -152,6 +152,27 @@ export function normalizePlayerMap(raw) {
   return result;
 }
 
+export function normalizeTransactions(raw) {
+  if (!Array.isArray(raw)) throw malformed('transactions');
+  const seen = new Set();
+  const playerMoves = value => Object.fromEntries(Object.entries(numericMap(value))
+    .filter(([playerId, rosterId]) => /^(?:\d{1,25}|[A-Z]{2,4})$/.test(playerId) && Number.isInteger(rosterId) && rosterId > 0));
+  return raw.toSorted((a,b)=>(number(b?.status_updated)??0)-(number(a?.status_updated)??0)).filter(tx => {
+    if (!record(tx) || !['trade', 'waiver', 'free_agent'].includes(tx.type) || typeof tx.transaction_id !== 'string' || !/^\d{1,25}$/.test(tx.transaction_id) || seen.has(tx.transaction_id)) return false;
+    seen.add(tx.transaction_id); return true;
+  }).map(tx => ({
+    id: tx.transaction_id, type: tx.type, status: text(tx.status), updated: number(tx.status_updated),
+    teams: Array.isArray(tx.roster_ids) ? [...new Set(tx.roster_ids.filter(value => Number.isInteger(value) && value > 0))] : [],
+    adds: playerMoves(tx.adds), drops: playerMoves(tx.drops),
+    picks: Array.isArray(tx.draft_picks) ? tx.draft_picks.filter(record).map(pick => ({
+      season: text(pick.season), round: integer(pick.round), from: integer(pick.previous_owner_id), to: integer(pick.owner_id),
+    })) : [],
+    budget: Array.isArray(tx.waiver_budget) ? tx.waiver_budget.filter(record).map(move => ({
+      amount: number(move.amount), from: integer(move.sender), to: integer(move.receiver),
+    })) : [],
+  })).sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0));
+}
+
 async function boundedJson(response, limit) {
   const length = Number(response.headers?.get('content-length'));
   if (Number.isFinite(length) && length > limit) throw new SleeperError('RESPONSE_TOO_LARGE', 'Sleeper response exceeded its size allowance.');
@@ -190,6 +211,13 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
   if (!Number.isFinite(cacheTtlMs) || cacheTtlMs < 0 || !Number.isFinite(playersTtlMs) || playersTtlMs < DAY) throw new TypeError('Invalid cache lifetime; player data must be cached for at least 24 hours.');
   const cache = new Map(), inFlight = new Map();
   let playerCache = null, playerFlight = null, playerFailure = null;
+  let activeHistory = 0;
+  const historyQueue = [];
+  async function limitedHistory(task) {
+    if (activeHistory < 3) activeHistory++; else await new Promise(resolve => historyQueue.push(resolve));
+    try { return await task(); }
+    finally { if (historyQueue.length) historyQueue.shift()(); else activeHistory--; }
+  }
 
   async function request(path, normalize, ttl = cacheTtlMs, maxBytes = 2 * 1024 * 1024) {
     const cached = cache.get(path);
@@ -264,35 +292,63 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
     });
   }
 
-  async function getTradeActivity(leagueId, selectedWeek) {
-    const path = `/league/${id(leagueId)}/transactions/${week(selectedWeek)}`;
-    const trades = await request(path, raw => {
-      if (!Array.isArray(raw)) throw malformed('transactions');
-      return raw.filter(tx => tx?.type === 'trade' && /^\d{1,25}$/.test(tx.transaction_id)).map(tx => ({
-        id: tx.transaction_id,
-        status: text(tx.status),
-        updated: number(tx.status_updated),
-        teams: Array.isArray(tx.roster_ids) ? tx.roster_ids.filter(Number.isInteger) : [],
-        adds: numericMap(tx.adds),
-        drops: numericMap(tx.drops),
-        picks: Array.isArray(tx.draft_picks) ? tx.draft_picks.filter(record).map(pick => ({
-          season: text(pick.season), round: integer(pick.round), from: integer(pick.previous_owner_id), to: integer(pick.owner_id),
-        })) : [],
-        budget: Array.isArray(tx.waiver_budget) ? tx.waiver_budget.filter(record).map(move => ({
-          amount: number(move.amount), from: integer(move.sender), to: integer(move.receiver),
-        })) : [],
-      })).sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0));
-    });
+  async function transactionPlayers(transactions) {
     const players = {};
-    if (trades.some(trade => Object.keys(trade.adds).length || Object.keys(trade.drops).length)) {
+    if (transactions.some(tx => Object.keys(tx.adds).length || Object.keys(tx.drops).length)) {
       const playerMap = await getPlayerMap();
-      for (const trade of trades) {
-        for (const playerId of [...Object.keys(trade.adds), ...Object.keys(trade.drops)]) {
-          if (Object.hasOwn(playerMap, playerId)) players[playerId] = playerMap[playerId].name;
+      for (const tx of transactions) {
+        for (const playerId of [...Object.keys(tx.adds), ...Object.keys(tx.drops)]) {
+          if (Object.hasOwn(playerMap, playerId)) {
+            const { id, name, position, team } = playerMap[playerId];
+            players[playerId] = { id, name, position, team };
+          }
         }
       }
     }
-    return { trades, players };
+    return players;
+  }
+
+  async function getLeagueTransactions(leagueId, selectedWeek) {
+    const path = `/league/${id(leagueId)}/transactions/${week(selectedWeek)}`;
+    const transactions = await request(path, normalizeTransactions);
+    return frozen({ transactions, players: await transactionPlayers(transactions), week: selectedWeek });
+  }
+
+  async function getTradeActivity(leagueId, selectedWeek) {
+    const path = `/league/${id(leagueId)}/transactions/${week(selectedWeek)}`;
+    const trades = (await request(path, normalizeTransactions)).filter(tx => tx.type === 'trade').map(({ type, ...trade }) => trade);
+    const players = await transactionPlayers(trades);
+    return { trades, players: Object.fromEntries(Object.entries(players).map(([playerId, player]) => [playerId, player.name])) };
+  }
+
+  async function getLeagueResults({ leagueId } = {}) {
+    id(leagueId);
+    const [league, users, rosters, state] = await Promise.all([getLeague(leagueId), getUsers(leagueId), getRosters(leagueId), getState()]);
+    const sameSeason = league.season === state.season;
+    const currentWeek = sameSeason && league.seasonType !== 'post' && state.seasonType === 'regular' && state.week >= 1 && state.week <= 18 ? state.week : null;
+    const finalLeg = Number.isInteger(league.settings.leg) && league.settings.leg >= 1 && league.settings.leg <= 22 ? Math.min(18, league.settings.leg) : null;
+    const completedThroughWeek = ['pre_draft', 'drafting'].includes(league.status) ? 0
+      : league.status === 'complete' ? finalLeg
+      : currentWeek !== null ? currentWeek - 1 : null;
+    const rosterIds = new Set(rosters.map(roster => roster.id));
+    const weeks = await Promise.all(Array.from({ length: completedThroughWeek ?? 0 }, (_, index) => limitedHistory(async () => {
+      const selectedWeek = index + 1, matchups = await getMatchups(leagueId, selectedWeek);
+      if (matchups.some(matchup => matchup.teams.some(team => !rosterIds.has(team.rosterId)))) throw malformed('matchup roster references');
+      return { week: selectedWeek, matchups: matchups.map(({ id, bye, teams }) => ({ id, bye, final: true,
+        teams: teams.map(({ rosterId, score }) => ({ rosterId, score })),
+      })) };
+    })));
+    return frozen({
+      provider: 'sleeper', league: { id: league.id, name: league.name, season: league.season },
+      teams: rosters.map(roster => {
+        const owner = users.find(user => user.id === roster.ownerId);
+        return { id: roster.id, name: owner?.teamName || owner?.displayName || `Team ${roster.id}`,
+          userIds: [...new Set([roster.ownerId, ...roster.coOwnerIds].filter(value => typeof value === 'string' && /^\d{1,25}$/.test(value)))],
+          record: roster.record, pointsFor: roster.pointsFor, pointsAgainst: roster.pointsAgainst };
+      }), weeks, currentWeek, completedThroughWeek,
+      warnings: completedThroughWeek === null ? ['Completed weeks could not be inferred for this league. Historical results are unavailable.'] : [],
+      fetchedAt: new Date(now()).toISOString(),
+    });
   }
 
   async function getPlayerMap() {
@@ -342,5 +398,5 @@ export function createSleeperProvider({ fetchImpl = globalThis.fetch, now = Date
     });
   }
 
-  return Object.freeze({ getState, getUser, listUserLeagues, connectUser, getLeague, getUsers, getRosters, getMatchups, getLeagueDraft, getTradeActivity, getPlayerMap, getLeagueSnapshot });
+  return Object.freeze({ getState, getUser, listUserLeagues, connectUser, getLeague, getUsers, getRosters, getMatchups, getLeagueDraft, getTradeActivity, getLeagueTransactions, getLeagueResults, getPlayerMap, getLeagueSnapshot });
 }
