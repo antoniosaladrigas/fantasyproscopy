@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEspnProvider, normalizeEspnLeague, validateEspnSelection } from './espn.mjs';
+import { createEspnProvider, normalizeEspnLeague, normalizeEspnResults, validateEspnSelection } from './espn.mjs';
 import { parseEspnLeagueInput } from '../league-sync.js';
 
 function fixture() {
@@ -88,4 +88,76 @@ test('ESPN connection accepts a shared league URL without turning it into an ups
   assert.equal(parseEspnLeagueInput('https://fantasy.espn.com/football/team?leagueId=10001&teamId=2'), '10001');
   assert.equal(parseEspnLeagueInput('0010001'), '10001');
   assert.throws(() => parseEspnLeagueInput('https://example.com/?leagueId=10001'), /league URL/);
+});
+
+test('ESPN results exclude inactive/future default zeroes and retain finalized zeroes and ties', () => {
+  const raw = fixture();
+  raw.status.firstScoringPeriod = 7;
+  raw.settings.scheduleSettings.matchupPeriods = { 1: [1], 7: [7], 8: [8], 9: [9], 10: [10] };
+  const matchup = (id, week, winner, score, other, by = true) => ({ id, matchupPeriodId: week, winner,
+    home: { teamId: 1, totalPoints: score, ...(by ? { pointsByScoringPeriod: { [week]: score } } : {}) },
+    away: { teamId: 2, totalPoints: other, ...(by ? { pointsByScoringPeriod: { [week]: other } } : {}) } });
+  raw.schedule = [matchup(1, 1, 'UNDECIDED', 0, 0, false), matchup(7, 7, 'AWAY', 0, 10), matchup(8, 8, 'TIE', 20, 20),
+    matchup(9, 9, 'UNDECIDED', 0, 0), matchup(10, 10, 'UNDECIDED', 0, 0, false)];
+  const result = normalizeEspnResults(raw);
+  assert.deepEqual(result.weeks.map(w => w.week), [7, 8]);
+  assert.equal(result.currentWeek, 9);
+  assert.equal(result.completedThroughWeek, 8);
+  assert.equal(result.weeks[0].matchups[0].teams[0].score, 0);
+  assert.equal(result.weeks[0].matchups[0].winnerRosterId, 2);
+  assert.equal(result.weeks[1].matchups[0].outcome, 'TIE');
+  assert.equal(result.weeks[1].matchups[0].winnerRosterId, null);
+  assert.ok(!JSON.stringify(result).includes('private@example.invalid'));
+  assert.ok(!JSON.stringify(result).includes('discard-me'));
+});
+
+test('ESPN multiweek results use per-week values and count the aggregate result only on its last week', () => {
+  const raw = fixture();
+  raw.settings.scheduleSettings.matchupPeriods = { 4: [7, 8] };
+  raw.schedule = [{ id: 40, matchupPeriodId: 4, winner: 'HOME',
+    home: { teamId: 1, totalPoints: 160, pointsByScoringPeriod: { 7: 100, 8: 60 } },
+    away: { teamId: 2, totalPoints: 150, pointsByScoringPeriod: { 7: 50, 8: 100 } } }];
+  let result = normalizeEspnResults(raw);
+  assert.deepEqual(result.weeks.map(w => w.matchups[0].teams[0].score), [100, 60]);
+  assert.equal(result.weeks[0].matchups[0].final, false);
+  assert.equal(result.weeks[0].matchups[0].multiweek, true);
+  assert.equal(result.weeks[0].matchups[0].outcome, null);
+  assert.equal(result.weeks[1].matchups[0].final, true);
+  assert.equal(result.weeks[1].matchups[0].winnerRosterId, 1);
+  delete raw.schedule[0].home.pointsByScoringPeriod[7];
+  result = normalizeEspnResults(raw);
+  assert.deepEqual(result.weeks.map(w => w.week), [8]);
+  raw.scoringPeriodId = 8; raw.schedule[0].winner = 'UNDECIDED';
+  raw.schedule[0].home.pointsByScoringPeriod[7] = 100;
+  result = normalizeEspnResults(raw);
+  assert.deepEqual(result.weeks.map(w => w.week), [7]);
+  assert.equal(result.weeks[0].matchups[0].final, false);
+});
+
+test('ESPN results require all weekly sides, preserve byes, and validate team references', () => {
+  const raw = fixture(); raw.scoringPeriodId = 10;
+  raw.schedule = [{ id: 9, matchupPeriodId: 9, winner: 'UNDECIDED', home: { teamId: 1, pointsByScoringPeriod: { 9: 0 } } }];
+  const result = normalizeEspnResults(raw);
+  assert.equal(result.weeks[0].matchups[0].bye, true);
+  assert.equal(result.weeks[0].matchups[0].teams[0].score, 0);
+  raw.schedule[0].away = { teamId: 2 };
+  assert.deepEqual(normalizeEspnResults(raw).weeks, []);
+  raw.schedule[0].away.teamId = 999;
+  assert.throws(() => normalizeEspnResults(raw), /unknown matchup team/);
+});
+
+test('ESPN results provider shares bounded public reads and validates league identity', async () => {
+  const calls = [], raw = fixture();
+  const provider = createEspnProvider({ fetchImpl: async (url, options) => {
+    calls.push([url, options]);
+    return new Response(JSON.stringify(raw), { headers: { 'content-type': 'application/json' } });
+  } });
+  await assert.rejects(provider.getLeagueResults({ leagueId: '../bad', season: '2026' }), /league ID/);
+  assert.equal(calls.length, 0);
+  const [a, b] = await Promise.all([provider.getLeagueResults({ leagueId: '10001', season: '2026' }), provider.getLeagueResults({ leagueId: '10001', season: '2026' })]);
+  assert.deepEqual(a, b); assert.equal(calls.length, 1);
+  assert.deepEqual(new URL(calls[0][0]).searchParams.getAll('view'), ['mSettings', 'mTeam', 'mMatchupScore']);
+  assert.equal(calls[0][1].headers.cookie, undefined);
+  assert.equal(calls[0][1].headers.authorization, undefined);
+  await assert.rejects(provider.getLeagueResults({ leagueId: '99999', season: '2026' }), /different league/);
 });
