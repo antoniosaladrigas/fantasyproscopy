@@ -27,3 +27,11 @@ test('available and taken lists separate opponents, own players and unknown rost
 test('host actions only construct league navigation from validated identifiers',()=>{
   assert.equal(hostPlayersLink({provider:'espn',leagueId:'9'}),'https://fantasy.espn.com/football/players/add?leagueId=9');assert.equal(hostPlayersLink({provider:'espn',leagueId:'9&redirect=bad'}),null);assert.equal(hostPlayersLink({provider:'other',leagueId:'9'}),null);
 });
+test('weekly statistics validate the requested period and never substitute the full season',async()=>{
+  const report=JSON.parse(html().match(/= (\{.*\});$/)[1]);report.filters=[{id:'range',primaryFilter:{selected:'week'},secondaryFilters:{week:{selected:'8'}}}];
+  const weekly='window.FP.reportConfig = '+JSON.stringify(report)+';';const urls=[];
+  const provider=createStatsProvider(async url=>{urls.push(url);return new Response(weekly,{headers:{'content-type':'text/html'}});});
+  assert.equal(await provider('RB','2026','PPR',0),null);assert.equal(await provider('RB','2026','PPR','8'),null);assert.equal(urls.length,0);
+  const data=await provider('RB','2026','PPR',8);assert.equal(data.week,8);assert.equal(new URL(urls[0]).searchParams.get('range'),'week');assert.equal(new URL(urls[0]).searchParams.get('week'),'8');
+  await assert.rejects(provider('RB','2026','PPR',9),/week does not match/);
+});
