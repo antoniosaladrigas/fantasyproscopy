@@ -130,12 +130,15 @@ async function api(req,res,url){
   return sendJson(res,502,{error:'Live data is temporarily unavailable.'});
  }finally{inFlight--;}
 }
-const server=http.createServer(async(req,res)=>{
+export async function handleRequest(req,res){
  let url;try{url=new URL(req.url,'http://localhost');}catch{return sendJson(res,400,{error:'Invalid request'});}
  const pathname=url.pathname;
  if(pathname.startsWith('/api/'))return api(req,res,url);
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{Allow:'GET, HEAD'});return res.end();}
  const [file,type]=assets.get(pathname)||['index.html','text/html'];
  try{const body=await readFile(fileURLToPath(new URL(file,root)));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:body);}catch{res.writeHead(500);res.end('Unable to load application.');}
-});
-server.listen(Number(process.env.PORT||4173),'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+server.address().port));
+}
+if (!process.env.VERCEL) {
+ const server=http.createServer(handleRequest);
+ server.listen(Number(process.env.PORT||4173),'127.0.0.1',()=>console.log('Local: http://127.0.0.1:'+server.address().port));
+}
