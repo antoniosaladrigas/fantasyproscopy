@@ -14,7 +14,7 @@ export function postGameScores(week){
 }
 
 export function derivePostGame(data,{week,season=false,useHostRecords=true}={}){
-  const available=(data.weeks??[]).filter(w=>Number.isInteger(w.week)&&w.week>0&&w.week<=data.completedThroughWeek).toSorted((a,b)=>a.week-b.week);
+  const available=(data.weeks??[]).filter(w=>Number.isInteger(w.week)&&w.week>0&&w.week<=data.completedThroughWeek).sort((a,b)=>a.week-b.week);
   const selected=season?available:available.filter(w=>w.week===week),teams=new Map((data.teams??[]).map(t=>[String(t.id),{...t,id:String(t.id),allPlay:fresh(),actual:fresh(),scores:[],streak:0}]));
   const games=[],observations=[];
   for(const period of selected){
@@ -34,25 +34,25 @@ export function derivePostGame(data,{week,season=false,useHostRecords=true}={}){
     }
   }
   const rows=[...teams.values()].map(team=>({...team,points:team.scores.length?team.scores.reduce((a,b)=>a+b,0):null,allPlayRate:rate(team.allPlay),actualRate:rate(team.actual)}));
-  const allPlay=rows.toSorted((a,b)=>(b.allPlayRate??-1)-(a.allPlayRate??-1)||(b.points??-Infinity)-(a.points??-Infinity)||a.name.localeCompare(b.name));
+  const allPlay=[...rows].sort((a,b)=>(b.allPlayRate??-1)-(a.allPlayRate??-1)||(b.points??-Infinity)-(a.points??-Infinity)||a.name.localeCompare(b.name));
   const actual=rows.map(team=>{
     const host=team.record,valid=season&&useHostRecords&&host&&['wins','losses','ties'].every(k=>Number.isInteger(host[k])&&host[k]>=0);
     const record=valid?host:team.actual;return{...team,record,winRate:rate(record),hostRecord:valid};
-  }).toSorted((a,b)=>(b.winRate??-1)-(a.winRate??-1)||(b.pointsFor??b.points??-Infinity)-(a.pointsFor??a.points??-Infinity)||a.name.localeCompare(b.name));
+  }).sort((a,b)=>(b.winRate??-1)-(a.winRate??-1)||(b.pointsFor??b.points??-Infinity)-(a.pointsFor??a.points??-Infinity)||a.name.localeCompare(b.name));
   const awards=[],card=(type,title,emoji,id,values)=>awards.push({type,title,emoji,id,team:teams.get(id)?.name??'Team',...values});
-  const scored=rows.filter(t=>t.points!==null).toSorted((a,b)=>b.points-a.points);
+  const scored=rows.filter(t=>t.points!==null).sort((a,b)=>b.points-a.points);
   if(scored.length){card('high',season?'Top Scorer':'High Score','🏆',scored[0].id,{points:scored[0].points});const low=scored.at(-1);card('low','Bottom of the Pile','😬',low.id,{points:low.points});}
-  const rankedGames=games.toSorted((a,b)=>b.margin-a.margin);
+  const rankedGames=[...games].sort((a,b)=>b.margin-a.margin);
   if(rankedGames.length){const g=rankedGames[0];card('big-win','Bragging Rights',season?'😎':'💪',g.winner,{...g,opponent:teams.get(g.loser).name});if(!season){const close=rankedGames.at(-1);card('close-loss','Bad Beat','🤕',close.loser,{...close,opponent:teams.get(close.winner).name});}}
-  if(season&&observations.length){const ordered=observations.toSorted((a,b)=>b.score-a.score);card('peak','Lightning in a Bottle','⚡',ordered[0].id,ordered[0]);const low=ordered.at(-1);card('trough',"We Can't Look Away...",'😱',low.id,low);const streak=rows.toSorted((a,b)=>b.streak-a.streak)[0];if(streak.streak>=2)card('streak','Hot Streak','🔥',streak.id,{streak:streak.streak});}
+  if(season&&observations.length){const ordered=[...observations].sort((a,b)=>b.score-a.score);card('peak','Lightning in a Bottle','⚡',ordered[0].id,ordered[0]);const low=ordered.at(-1);card('trough',"We Can't Look Away...",'😱',low.id,low);const streak=[...rows].sort((a,b)=>b.streak-a.streak)[0];if(streak.streak>=2)card('streak','Hot Streak','🔥',streak.id,{streak:streak.streak});}
   if(season){
-    const luck=rows.filter(t=>t.actualRate!==null&&t.allPlayRate!==null).map(t=>({...t,difference:t.actualRate-t.allPlayRate})).toSorted((a,b)=>b.difference-a.difference);
+    const luck=rows.filter(t=>t.actualRate!==null&&t.allPlayRate!==null).map(t=>({...t,difference:t.actualRate-t.allPlayRate})).sort((a,b)=>b.difference-a.difference);
     if(luck[0]?.difference>0)card('lucky-run','Lucky Run','🍀',luck[0].id,{actualRate:luck[0].actualRate,allPlayRate:luck[0].allPlayRate,record:luck[0].actual});
     if(luck.at(-1)?.difference<0){const t=luck.at(-1);card('unlucky-run','Not So Lucky...','😢',t.id,{actualRate:t.actualRate,allPlayRate:t.allPlayRate,record:t.actual});}
   }else{
-    const lucky=rows.filter(t=>t.actual.wins>0&&t.allPlayRate<.5).toSorted((a,b)=>a.allPlayRate-b.allPlayRate)[0];
+    const lucky=rows.filter(t=>t.actual.wins>0&&t.allPlayRate<.5).sort((a,b)=>a.allPlayRate-b.allPlayRate)[0];
     if(lucky)card('lucky','Lucky Break','🍀',lucky.id,{record:lucky.allPlay});
-    const unlucky=rows.filter(t=>t.actual.losses>0&&t.allPlayRate>.5).toSorted((a,b)=>b.allPlayRate-a.allPlayRate)[0];
+    const unlucky=rows.filter(t=>t.actual.losses>0&&t.allPlayRate>.5).sort((a,b)=>b.allPlayRate-a.allPlayRate)[0];
     if(unlucky)card('unlucky','Not So Lucky...','😡',unlucky.id,{record:unlucky.allPlay,points:unlucky.points});
   }
   if(!season&&Number.isInteger(week)){
@@ -65,7 +65,7 @@ export function derivePostGame(data,{week,season=false,useHostRecords=true}={}){
 
 export function recentPlayerMoves(activity,limit=8){
   const result={added:[],dropped:[],traded:[]};
-  const transactions=(activity.transactions??[]).filter(t=>['complete','completed','executed'].includes(t.status?.toLowerCase())).toSorted((a,b)=>(b.updated??0)-(a.updated??0));
+  const transactions=(activity.transactions??[]).filter(t=>['complete','completed','executed'].includes(t.status?.toLowerCase())).sort((a,b)=>(b.updated??0)-(a.updated??0));
   for(const tx of transactions){
     const groups=tx.type==='trade'?[['traded',{...tx.drops,...tx.adds}]]:[['added',tx.adds],['dropped',tx.drops]];
     for(const[kind,moves]of groups)for(const[id,rosterId]of Object.entries(moves??{})){

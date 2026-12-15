@@ -13,12 +13,12 @@ const headshot = player => /^\d+$/.test(player.id) ? `<img src="https://images.f
 export function chanceGauge(player, large = false) {
   const blank = player.ir || player.probability == null;
   const value = player.ir ? 'IR' : player.percentage == null ? '—' : player.percentage + '%';
-  const color = blank || player.nonInjury ? '#dce0e7' : player.probability >= .7 ? '#359d7a' : player.probability <= .39 ? '#f25a68' : '#687379';
+  const color = blank || player.nonInjury ? 'var(--border-subtle)' : player.probability >= .7 ? 'var(--status-good)' : player.probability <= .39 ? 'var(--status-bad)' : 'var(--status-warn)';
   return `<figure class="playing-gauge${large?' playing-gauge-large':''}" style="--chance:${blank?0:player.percentage}%;--chance-color:${color}" aria-label="${esc(value)}${large?' Chance to Play':''}"><span>${esc(value)}${large?'<small>Chance to Play</small>':''}</span></figure>`;
 }
 export function filterPlaying(players,{position='All',maximum=1,mine=false,isMine=()=>false,direction=0}={}) {
   const filtered=players.filter(player=>(position==='All'||player.position===position)&&player.probability<=maximum&&(!mine||isMine(player)));
-  return direction ? filtered.toSorted((a,b)=>direction*(a.probability-b.probability)||a.rank-b.rank) : filtered;
+  return direction ? [...filtered].sort((a,b)=>direction*(a.probability-b.probability)||a.rank-b.rank) : filtered;
 }
 export function renderPlaying(path) {
   const slug=playingSlug(path);

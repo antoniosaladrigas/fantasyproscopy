@@ -1,3 +1,4 @@
+import { assets } from './assets.mjs';
 import { createPlayingProvider } from './providers/playing.mjs';
 import { createStatsProvider } from './providers/stats.mjs';
 import { createExpertBallotsProvider } from './providers/expert-ballots.mjs';
@@ -14,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicFeedProvider } from './providers/public-feed.mjs';
 import { createSleeperProvider, SleeperError } from './providers/sleeper.mjs';
 const root=new URL('./',import.meta.url);
-const assets=new Map([['/playing.js',['playing.js','text/javascript']],['/adp.js',['adp.js','text/javascript']],['/adp-routes.js',['adp-routes.js','text/javascript']],['/waiver-planner.js',['waiver-planner.js','text/javascript']],['/news.js',['news.js','text/javascript']],['/injuries.js',['injuries.js','text/javascript']],['/draft.js',['draft.js','text/javascript']],['/calendar.js',['calendar.js','text/javascript']],['/projections.js',['projections.js','text/javascript']],['/market.js',['market.js','text/javascript']],['/trade.js',['trade.js','text/javascript']],['/waiver.js',['waiver.js','text/javascript']],['/lineup-advice.js',['lineup-advice.js','text/javascript']],['/ranking-routes.js',['ranking-routes.js','text/javascript']],['/rankings.js',['rankings.js','text/javascript']],['/league-sync.js',['league-sync.js','text/javascript']],['/community.css',['community.css','text/css']],['/community.js',['community.js','text/javascript']],['/feed-data.js',['feed-data.js','text/javascript']],['/tool-catalog.js',['tool-catalog.js','text/javascript']],['/lineup.js',['lineup.js','text/javascript']],['/app.js',['app.js','text/javascript']],['/styles.css',['styles.css','text/css']]]);
+
 const publicFeed=createPublicFeedProvider(),sleeper=createSleeperProvider();
 const espn=createEspnProvider();
 const rankings=createRankingsProvider();
@@ -29,15 +30,6 @@ const adp=createAdpProvider();
 const playing=createPlayingProvider();
 const stats=createStatsProvider();
 const ballots=createExpertBallotsProvider(rankings);
-assets.set('/waiver-assistant.js',['waiver-assistant.js','text/javascript']);
-assets.set('/waiver-analysis.js',['waiver-analysis.js','text/javascript']);
-assets.set('/start.js',['start.js','text/javascript']);
-assets.set('/start-comparison.js',['start-comparison.js','text/javascript']);
-assets.set('/start.css',['start.css','text/css']);
-assets.set('/player-lists.js',['player-lists.js','text/javascript']);
-assets.set('/league-recap.js',['league-recap.js','text/javascript']);
-assets.set('/post-game-analysis.js',['post-game-analysis.js','text/javascript']);
-assets.set('/league-recap.css',['league-recap.css','text/css']);
 let inFlight=0;
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));

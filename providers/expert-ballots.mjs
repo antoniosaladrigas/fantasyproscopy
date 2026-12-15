@@ -1,3 +1,4 @@
+import { safeParseUrl } from '../url-utils.js';
 import { getRankingPage } from '../ranking-routes.js';
 import { parseExpertRanks } from './rankings.mjs';
 
@@ -27,7 +28,7 @@ export function createExpertBallotsProvider(getRankings, fetcher=fetch) {
     for(let index=0;index<selected.length;index+=4){
       if(Date.now()>deadline){failed.push(...selected.slice(index).map(e=>e.id));break;}
       await Promise.all(selected.slice(index,index+4).map(async expert=>{
-        try{const url=URL.parse(expert.path,'https://www.fantasypros.com');
+        try{const url=safeParseUrl(expert.path,'https://www.fantasypros.com');
           if(url?.origin!=='https://www.fantasypros.com'||!/^\/nfl\/rankings\/[a-z0-9-]+\.php$/.test(url.pathname))throw Error('Invalid expert route');
           const ranks=await readExpert(url.pathname+url.search);experts.push({id:expert.id,name:expert.name,site:expert.site,updated:expert.updated,ranks});
         }catch{failed.push(expert.id);}

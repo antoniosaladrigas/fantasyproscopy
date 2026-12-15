@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "check": "node --check app.js && node --check lineup.js && node --check community.js && node --check league-sync.js && node --check server.mjs",
+    "check": "node scripts/check-syntax.mjs",
     "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.17"
   }
 }

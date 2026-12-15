@@ -6,7 +6,7 @@ test('comparison position follows NFL flex, superflex, defense and incompatible-
   assert.equal(commonStartPosition(players.slice(0,2)),'RB');assert.equal(commonStartPosition(players.slice(0,3)),'FLEX');assert.equal(commonStartPosition(players),'Superflex');assert.equal(commonStartPosition([{position:'DL'},{position:'DB'}]),'IDP');assert.equal(commonStartPosition([{position:'QB'},{position:'K'}]),null);
 });
 test('pair URLs resolve names with hyphens and reject duplicate or unsafe players',()=>{
-  const url=startComparisonPath(players.slice(0,2).toReversed(),'PPR');assert.equal(url,'/nfl/start/a-player-b-long-name.php?scoring=PPR');assert.deepEqual(resolveStartPlayers(url.split('?')[0],players).map(p=>p.id),[1,2]);assert.equal(resolveStartPlayers('/nfl/start/not-ranked-two-players.php',players),null);assert.equal(startComparisonPath([players[0],players[0]]),null);assert.equal(startComparisonPath([{...players[0],filename:'../a.php'},players[1]]),null);
+  const url=startComparisonPath(players.slice(0,2).reverse(),'PPR');assert.equal(url,'/nfl/start/a-player-b-long-name.php?scoring=PPR');assert.deepEqual(resolveStartPlayers(url.split('?')[0],players).map(p=>p.id),[1,2]);assert.equal(resolveStartPlayers('/nfl/start/not-ranked-two-players.php',players),null);assert.equal(startComparisonPath([players[0],players[0]]),null);assert.equal(startComparisonPath([{...players[0],filename:'../a.php'},players[1]]),null);
   const multi=new URL(startComparisonPath(players),'https://local.test');assert.equal(multi.pathname,'/nfl/start/');assert.equal(multi.searchParams.get('players'),'1,2,3,4');
 });
 test('multi-player votes require all ranks and one distinct winner, rather than mixing pairwise percentages',()=>{

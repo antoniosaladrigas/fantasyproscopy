@@ -1,9 +1,8 @@
-import { readFile, mkdir, copyFile, rm } from 'node:fs/promises';
+import { mkdir, copyFile, rm } from 'node:fs/promises';
+import { assets } from '../assets.mjs';
 
 // Publish only the browser assets served by the local server.
-const server = await readFile(new URL('../server.mjs', import.meta.url), 'utf8');
-const files = new Set(['index.html']);
-for (const match of server.matchAll(/(?:\[|\.set\()'\/[^']+',\s*\[['"]([^'"]+\.(?:js|css))['"]/g)) files.add(match[1]);
+const files = new Set(['index.html', ...[...assets.values()].map(([file]) => file)]);
 await rm('public', { recursive: true, force: true });
 await mkdir('public', { recursive: true });
 await Promise.all([...files].map(file => copyFile(file, `public/${file}`)));

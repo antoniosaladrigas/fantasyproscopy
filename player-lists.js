@@ -11,7 +11,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const number=(value,decimals=1)=>value!=null&&String(value).trim()!==''&&Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:decimals,minimumFractionDigits:decimals}):'—';
 export function selectPlayerList(players,{type,position='All',showMine=false,ownership}) {
   return players.filter(p=>(position==='All'||p.position===position)&&((showMine&&ownership(p)==='mine')||ownership(p)===(type==='taken'?'rostered':'available')))
-    .toSorted((a,b)=>a.rank-b.rank);
+    .sort((a,b)=>a.rank-b.rank);
 }
 export function rosterOwners(snapshot) {
   const owners=new Map();

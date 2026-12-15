@@ -314,13 +314,7 @@
 .news-story h2 a { color: #2d956d; }
 .news-story p { font-size: 12px; color: #526078; margin: 0; }
 #news-pagination { display: flex; gap: 8px; margin-top: 12px; }
-@font-face {
-  font-family: "FP Zuume";
-  src: url("https://cdn.fantasypros.com/fonts/zuume/zuume-extrabold-italic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 800;
-  font-display: swap;
-}
+
 .home-consent { height: 45px; padding: 8px 14px; background: linear-gradient(#247857,#36b382); font-weight: 700; }
 .home-consent a { color: inherit; text-decoration: underline; }
 .home-consent button { padding: 4px 12px; border: 0; border-radius: 5px; background: white; color: #10201a; font-size: 11px; font-weight: 700; }
@@ -342,7 +336,7 @@
 .home .hero { padding: 32px 20px 106px; }
 .home .hero-tag { padding: 12px 20px; display: inline-flex; align-items: center; gap: 13px; background: #ffffff08; }
 .home .hero-tag span { width: 12px; height: 12px; border: 4px solid #216d4f; border-radius: 50%; background: #5fcfa3; }
-.home .hero h1 { font-family: "FP Zuume",Anton,Impact,sans-serif; font-weight: 800; font-size: 116px; line-height: .9; letter-spacing: 0; margin: 20px 0 27px; }
+.home .hero h1 { font-family: Anton,Impact,sans-serif; font-weight: 800; font-size: 116px; line-height: .9; letter-spacing: 0; margin: 20px 0 27px; }
 .home .hero p { margin: 0 0 30px; }
 .home .hero .primary { min-width: 282px; background: #36b382; }
 .home .hero .primary span { margin-left: 5px; }

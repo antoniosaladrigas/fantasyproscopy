@@ -1,3 +1,4 @@
+import { safeParseUrl } from './url-utils.js';
 import { bindTradeAnalyzer, renderTradeAnalyzer } from './trade.js';
 import { bindWaiverCentral, renderWaiverCentral } from './waiver.js';
 import { loadLineupAdvice } from './lineup-advice.js';
@@ -33,7 +34,7 @@ export function renderLeagueConnect(){return `<section id="league-sync" class="l
 export function parseEspnLeagueInput(value) {
  const input=value.trim();
  if(/^\d{1,15}$/.test(input)&&Number(input)>0)return String(Number(input));
- const url=URL.parse(input);
+ const url=safeParseUrl(input);
  const leagueId=url?.searchParams.get('leagueId');
  if(url?.protocol==='https:'&&['fantasy.espn.com','www.espn.com'].includes(url.hostname)&&/^\d{1,15}$/.test(leagueId)&&Number(leagueId)>0)return String(Number(leagueId));
  throw new Error('Enter a numeric ESPN league ID or its shared league URL.');

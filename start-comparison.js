@@ -10,7 +10,7 @@ export function commonStartPosition(players){
 export function startComparisonPath(players,scoring='HALF'){
   if(players.length<2||players.length>4||new Set(players.map(p=>String(p.id))).size!==players.length)return null;
   const names=players.map(p=>p.filename?.replace(/\.php$/,''));if(names.some(n=>!n||!/^[a-z0-9-]+$/.test(n)))return null;
-  if(players.length===2)return startPath+names.toSorted().join('-')+'.php'+(scoring==='HALF'?'':'?'+new URLSearchParams({scoring}));
+  if(players.length===2)return startPath+[...names].sort().join('-')+'.php'+(scoring==='HALF'?'':'?'+new URLSearchParams({scoring}));
   return startPath+'?'+new URLSearchParams({players:players.map(p=>p.id).join(','),...(scoring==='HALF'?{}:{scoring})});
 }
 export function resolveStartPlayers(path,players){

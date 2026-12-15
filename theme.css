@@ -1,0 +1,83 @@
+/* Night Game: obsidian, slate, electric volt, white and cool gray. */
+:root { --blue:var(--accent-link); --green:var(--status-good); --line:var(--border-subtle); color:var(--text-primary); color-scheme:dark; }
+body, .workspace, .home-below { background:var(--bg-canvas); color:var(--text-primary); }
+.home { background:radial-gradient(ellipse at 50% 15%, #262e32 0%, var(--bg-surface) 45%, var(--bg-canvas) 100%); }
+.rail, .topbar, .sidebar, .mobile-playbook { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+.home-nav, .home-nav a, .home-nav button, .pulse-wordmark { color:var(--text-primary); }
+.home-consent, .rankings-consent { background:var(--bg-surface); color:var(--text-primary); border-bottom:1px solid var(--border-subtle); }
+.home-coach, .home-premium { background:var(--accent-volt); color:var(--bg-canvas) !important; }
+.home .hero .primary, .home-cookie .primary, .primary, button.primary, a.primary { background:var(--accent-volt); border-color:var(--accent-volt); color:var(--bg-canvas); }
+.home .hero .primary:hover, .primary:hover, button.primary:hover, a.primary:hover { background:#dbff57; color:var(--bg-canvas); }
+.home .hero-tag { background:#ffffff0d; color:var(--text-primary); }
+.home .hero-tag span { border-color:#9aa4b2; background:var(--accent-volt); }
+.home-cookie { background:var(--bg-surface); color:var(--text-primary); border-top:1px solid var(--border-subtle); }
+.home-cookie p { color:#c5cbd3; }
+.home-cookie a, a { color:var(--accent-link); }
+.home-cookie-close { color:var(--text-primary); background:transparent; }
+.home-phone-preview { background:var(--bg-surface); color:var(--text-primary); }
+.home-phone { background:var(--text-primary); color:var(--bg-canvas); }
+.rail a.active svg, .global-shell.rankings-shell .rail a.active svg { background:var(--accent-volt); color:var(--bg-canvas); }
+.avatar, .draft-pulse-mark { background:var(--accent-volt); color:var(--bg-canvas); }
+.coach-link, .side-link, .sidebar summary, .section-title, .league-select { color:var(--text-primary); }
+.side-link.active { background:var(--bg-hover); color:#fff; }
+.side-link:hover, button:hover { background-color:var(--bg-hover); }
+.search-button, .team-picker, input, select, textarea { background:var(--bg-elevated); color:var(--text-primary); border-color:#46505b; }
+input::placeholder, textarea::placeholder { color:#aeb7c2; }
+button { background:var(--bg-elevated); color:var(--text-primary); border-color:#46505b; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline-color:var(--accent-volt); }
+.card, .metric, .table-panel, .rankings-card, .feed-card, .featured-tools, .profile-summary, .sync-card, .live-league, dialog, .dialog, .modal { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+:is(.card, .metric, .table-panel, .rankings-card, .feed-card, .featured-tools, .profile-summary, .sync-card, .live-league, dialog, .dialog, .modal) :is(h1,h2,h3,h4,strong,label,th,td) { color:inherit; }
+:is(.workspace, .home-below) :is(p,small) { color:var(--text-muted); }
+:is(.workspace, .home-below) a { color:var(--accent-link); }
+table th, .rankings-card th { background:var(--bg-elevated); color:var(--text-primary); }
+table td, table th { border-color:var(--border-subtle); }
+.home-below .feed-card, .standalone-feed .feed-card { background:var(--bg-surface); color:var(--text-primary); }
+.feed-title, .feed-author, .feed-filters button, .member-tabs button { color:var(--text-primary); }
+.feed-promotion { background:var(--bg-elevated); color:var(--text-primary); }
+.feed-promotion>a, .feed-promo-badge { background:var(--accent-volt); color:var(--bg-canvas); }
+.draft-pulse-mark { background:var(--accent-volt); }
+@media (max-width:760px) {
+ .topbar { background:var(--bg-surface); color:var(--text-primary); }
+ .topbar .coach-link, .topbar .search-button, .topbar .account-area > button:not(.avatar) { background:var(--bg-hover); color:var(--text-primary); }
+ .mobile-playbook button { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+}
+/* Keep the app shell and its controls consistent across route-specific layouts. */
+.global-shell .workspace, .global-shell.rankings-shell .workspace, .playbook-shell .workspace { background:var(--bg-canvas); color:var(--text-primary); }
+.section-title select, .rankings-sidebar .section-title span { background:var(--bg-elevated); color:var(--text-primary); border-color:#46505b; }
+.workspace a.primary, .home-below a.primary, .workspace .primary, .home-below .primary { color:var(--bg-canvas); background:var(--accent-volt); border-color:var(--accent-volt); }
+.workspace a.primary:hover, .home-below a.primary:hover { color:var(--bg-canvas); background:#dbff57; }
+.feed-empty, .featured-tool-card, .feed-filter-menu, .feed-filters .filter-left button, .feed-filters .filter-right button { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+.featured-tool-card h3, .feed-featured-tools h2, .feed-empty { color:var(--text-primary); }
+.featured-tool-card a { background:var(--accent-volt); color:var(--bg-canvas) !important; }
+.global-shell .rail a.active svg { background:var(--accent-volt); color:var(--bg-canvas); }
+.global-shell:has(.standalone-feed) .workspace, .global-shell:has(.member-layout) .workspace { background:var(--bg-canvas); }
+/* Shared dark surfaces for comparison, rankings, roster and recap screens. */
+.workspace:has(.wsis-layout), .workspace:has(.league-recap), .workspace:has(.playing-page), .workspace:has(.waiver-assistant) { background:var(--bg-canvas); }
+.wsis-layout, .league-recap, .wsis-aside, .playing-page, .waiver-assistant { color:var(--text-primary); }
+.wsis-app, .wsis-selected, .wsis-results-cards, .wsis-player-card, .wsis-tabs { background:var(--bg-surface); color:var(--text-primary); }
+.wsis-sources, .wsis-positions, .wsis-top-wrap, #wsis-section, #wsis-league-status, .wsis-search ul, .wsis-aside article, .league-recap article, .recap-table-scroll { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+.wsis-search input, .wsis-sources button, .wsis-positions button, .recap-week select, .recap-standings-heading button, .rankings-card select, .rankings-card input, .rankings-sidebar select { background:var(--bg-elevated); color:var(--text-primary); border-color:var(--border-subtle); }
+.wsis-aside h2, .wsis-aside h3, .league-recap h1, .league-recap h2, .league-recap h3, .wsis-layout h2, .wsis-search li, .rankings-card td:nth-child(2), .adp-page td, .rankings-card button, .rankings-position-nav a { color:var(--text-primary); }
+.wsis-top-wrap tr:nth-child(even), .wsis-comparison-table tbody tr:nth-child(odd), .rankings-card tbody tr:nth-child(odd), .bench-panel tbody, .player-list-table-wrap, .wa-scroll, .wa-summary { background:var(--bg-elevated); color:var(--text-primary); }
+.wsis-aside article a, .wsis-search li button, .wsis-top-wrap button { background:var(--bg-elevated); color:var(--accent-link); }
+.wsis-sources button[aria-pressed=true], .wsis-positions button[aria-pressed=true], .recap-period button[aria-pressed=true] { color:var(--accent-link); background:var(--bg-hover); border-color:var(--accent-link); }
+.wsis-comparison-table :is(th,td), .recap-table-scroll :is(th,td) { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+.catalog-card, .game-plan, .poll-question, .poll-options label, .rating-banner, .pinned { background:var(--bg-elevated); color:var(--text-primary); border-color:var(--border-subtle); }
+.points-allowed-easy, .waiver-available { background:rgba(52,211,153,.14); color:var(--status-good); }
+.points-allowed-tough { background:rgba(248,113,113,.14); color:var(--status-bad); }
+.waiver-mine, .playing-table tr.playing-owned { background:var(--bg-hover); color:var(--text-primary); }
+.side-link.unavailable { color:var(--text-muted); cursor:default; }
+.side-link.unavailable small { float:right; color:var(--text-muted); font-size:10px; }
+.side-link.unavailable:hover { background:transparent; }
+.home-sign-in:disabled { background:var(--bg-elevated); color:var(--text-muted); border-color:var(--border-subtle); opacity:1; }
+.rankings-position-links a.side-link { color:var(--text-primary); }
+.rankings-position-links a.active { color:var(--accent-link); }
+.rankings-sidebar .section-title select { background:var(--bg-elevated); color:var(--text-primary); }
+.recap-badge { color:var(--bg-canvas); border-color:var(--bg-surface); }
+.position-qb .slot-cell:before { background:var(--position-qb); }
+.position-rb .slot-cell:before { background:var(--position-rb); }
+.position-wr .slot-cell:before { background:var(--position-wr); }
+.position-te .slot-cell:before { background:var(--position-te); }
+.position-k .slot-cell:before { background:var(--position-k); }
+.position-dst .slot-cell:before { background:var(--position-dst); }
+.position-flx .slot-cell:before { background:var(--position-flx); }

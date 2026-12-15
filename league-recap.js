@@ -6,8 +6,8 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const number=value=>Number.isFinite(value)?value.toLocaleString('en-US',{maximumFractionDigits:2}):'—';
 const percent=(value,decimals=1)=>Number.isFinite(value)?(value*100).toFixed(decimals)+'%':'—';
 const record=value=>value?`${value.wins}-${value.losses}${value.ties?'-'+value.ties:''}`:'—';
-const badge=(name,index=0)=>`<span class="recap-badge" style="--team-color:${['#35834f','#195c99','#7447a3','#a84161','#247c88','#d0841f'][index%6]}" aria-hidden="true">${esc(String(name).slice(0,1).toUpperCase())}</span>`;
-export function renderLeagueRecap(kind){return `<link rel="stylesheet" href="/league-recap.css"><section class="league-recap ${kind==='transactions'?'recap-transactions':''}" data-recap-kind="${kind}">${kind==='post-game'?'<header><h1>The Post-Game</h1><p>Insights, analysis, and trash talk, just for your fantasy league</p></header>':'<h1 class="sr-only">Transactions</h1>'}<p id="recap-status" role="status">Loading your league…</p><div id="recap-body"></div></section>`;}
+const badge=(name,index=0)=>`<span class="recap-badge" style="--team-color:${['#34d399','#38bdf8','#a78bfa','#f472b6','#2dd4bf','#fbbf24'][index%6]}" aria-hidden="true">${esc(String(name).slice(0,1).toUpperCase())}</span>`;
+export function renderLeagueRecap(kind){return `<section class="league-recap ${kind==='transactions'?'recap-transactions':''}" data-recap-kind="${kind}">${kind==='post-game'?'<header><h1>The Post-Game</h1><p>Insights, analysis, and trash talk, just for your fantasy league</p></header>':'<h1 class="sr-only">Transactions</h1>'}<p id="recap-status" role="status">Loading your league…</p><div id="recap-body"></div></section>`;}
 
 function awardText(a,season){
  const name=`<strong>${esc(a.team)}</strong>`,opponent=`<strong>${esc(a.opponent)}</strong>`,points=`<strong>${number(a.points??a.score)}pts</strong>`,week=season&&a.week?` in Week ${a.week}`:'';
@@ -43,7 +43,7 @@ export async function bindLeagueRecap(kind){
    body.innerHTML=`<div class="recap-transaction-box"><div class="recap-move-columns">${[['added','Recently Added','＋'],['dropped','Recently Dropped','−'],['traded','Recently Traded','⇄']].map(([key,title,symbol])=>`<section><h2><span class="recap-move-${key}">${symbol}</span> ${title}</h2><ul>${moves[key].length?moves[key].map(p=>`<li><span class="recap-move-player" title="${esc(p.name)}${p.position?' · '+esc(p.position):''}${p.team?' · '+esc(p.team):''}">${esc(p.name)}</span>${p.position?`<small>, (${esc(p.position)}${p.team?', '+esc(p.team):''})</small>`:''}</li>`).join(''):'<li class="recap-muted">None</li>'}</ul></section>`).join('')}</div><p>Week ${selectedWeek} activity · <a href="${portal}" target="_blank" rel="noopener noreferrer">Go to your league page</a></p></div>`;
    status.textContent='';root.dataset.ready='true';return;
   }
-  const weeks=data.weeks.map(w=>w.week).toSorted((a,b)=>b-a),state={season:false,week:weeks[0]??null,standings:'all-play'};
+  const weeks=data.weeks.map(w=>w.week).sort((a,b)=>b-a),state={season:false,week:weeks[0]??null,standings:'all-play'};
   function draw(){
    const result=derivePostGame(data,state),rows=state.standings==='actual'?result.actual:result.allPlay;
    const coverage=result.weeks.length?`Completed ${result.weeks.length===1?'week '+result.weeks[0]:'weeks '+result.weeks.join(', ')} · ${esc(data.league.name)}`:'No completed scoring weeks are available.';

@@ -1,3 +1,4 @@
+import { safeParseUrl } from '../url-utils.js';
 import { getRankingPage } from '../ranking-routes.js';
 
 const origin = 'https://www.fantasypros.com';
@@ -18,7 +19,7 @@ export function parseRankings(html, expectedSport) {
   const included = new Set(data.experts_available?.included ?? []);
   const expertList = (expertData ?? []).flatMap(expert => {
     if (!Number.isSafeInteger(expert.id) || typeof expert.name !== 'string') return [];
-    const url = typeof expert.rankings_link === 'string' ? URL.parse(expert.rankings_link) : null;
+    const url = typeof expert.rankings_link === 'string' ? safeParseUrl(expert.rankings_link) : null;
     if (url?.origin !== origin || !/^\/nfl\/rankings\/[a-z0-9-]+\.php$/.test(url.pathname)) return [];
     return [{ id: expert.id, name: expert.name, site: expert.site, updated: expert.updated_display,
       path: url.pathname + url.search, included: included.has(expert.id) }];

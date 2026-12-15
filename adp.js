@@ -62,7 +62,7 @@ export async function bindAdp(path, params = new URLSearchParams()) {
       season.addEventListener('change', () => location.assign(path + '?' + new URLSearchParams({year:season.value})));
     }
     let sortIndex = 0, direction = 1;
-    const rows = () => data.rows.filter(row => row.name.toLowerCase().includes(search.value.trim().toLowerCase())).toSorted((a,b) => {
+    const rows = () => data.rows.filter(row => row.name.toLowerCase().includes(search.value.trim().toLowerCase())).sort((a,b) => {
       const x = a.values[sortIndex], y = b.values[sortIndex];
       if (x == null) return y == null ? 0 : 1; if (y == null) return -1;
       return direction * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)));

@@ -157,7 +157,7 @@ export function normalizeTransactions(raw) {
   const seen = new Set();
   const playerMoves = value => Object.fromEntries(Object.entries(numericMap(value))
     .filter(([playerId, rosterId]) => /^(?:\d{1,25}|[A-Z]{2,4})$/.test(playerId) && Number.isInteger(rosterId) && rosterId > 0));
-  return raw.toSorted((a,b)=>(number(b?.status_updated)??0)-(number(a?.status_updated)??0)).filter(tx => {
+  return [...raw].sort((a,b)=>(number(b?.status_updated)??0)-(number(a?.status_updated)??0)).filter(tx => {
     if (!record(tx) || !['trade', 'waiver', 'free_agent'].includes(tx.type) || typeof tx.transaction_id !== 'string' || !/^\d{1,25}$/.test(tx.transaction_id) || seen.has(tx.transaction_id)) return false;
     seen.add(tx.transaction_id); return true;
   }).map(tx => ({
