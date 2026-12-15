@@ -42,3 +42,57 @@ body, .workspace { background: #f2f2f2; }
  .home-brand .pulse-mark { width: 36px; height: 36px; }
  .pulse-wordmark { font-size: 17px; }
 }
+
+/* Night Game: obsidian, slate, electric volt, white and cool gray. */
+:root { --blue:#ccff00; --green:#ccff00; --line:#39414b; color:#f4f6f8; color-scheme:dark; }
+body, .workspace, .home-below { background:#0b0d10; color:#f4f6f8; }
+.home { background:radial-gradient(ellipse at 50% 15%, #262e32 0%, #171b22 45%, #0b0d10 100%); }
+.rail, .topbar, .sidebar, .mobile-playbook { background:#171b22; color:#f4f6f8; border-color:#39414b; }
+.home-nav, .home-nav a, .home-nav button, .pulse-wordmark { color:#f4f6f8; }
+.home-consent, .rankings-consent { background:#171b22; color:#f4f6f8; border-bottom:1px solid #39414b; }
+.home-coach, .home-premium { background:#ccff00; color:#0b0d10 !important; }
+.home .hero .primary, .home-cookie .primary, .primary, button.primary, a.primary { background:#ccff00; border-color:#ccff00; color:#0b0d10; }
+.home .hero .primary:hover, .primary:hover, button.primary:hover, a.primary:hover { background:#dbff57; color:#0b0d10; }
+.home .hero-tag { background:#ffffff0d; color:#f4f6f8; }
+.home .hero-tag span { border-color:#9aa4b2; background:#ccff00; }
+.home-cookie { background:#171b22; color:#f4f6f8; border-top:1px solid #39414b; }
+.home-cookie p { color:#c5cbd3; }
+.home-cookie a, a { color:#ccff00; }
+.home-cookie-close { color:#f4f6f8; background:transparent; }
+.home-phone-preview { background:#171b22; color:#f4f6f8; }
+.home-phone { background:#f4f6f8; color:#0b0d10; }
+.rail a.active svg, .global-shell.rankings-shell .rail a.active svg { background:#ccff00; color:#0b0d10; }
+.avatar, .draft-pulse-mark { background:#ccff00; color:#0b0d10; }
+.coach-link, .side-link, .sidebar summary, .section-title, .league-select { color:#f4f6f8; }
+.side-link.active { background:#303844; color:#fff; }
+.side-link:hover, button:hover { background-color:#303844; }
+.search-button, .team-picker, input, select, textarea { background:#242a33; color:#f4f6f8; border-color:#46505b; }
+input::placeholder, textarea::placeholder { color:#aeb7c2; }
+button { background:#242a33; color:#f4f6f8; border-color:#46505b; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline-color:#ccff00; }
+.card, .metric, .table-panel, .rankings-card, .feed-card, .featured-tools, .profile-summary, .sync-card, .live-league, dialog, .dialog, .modal { background:#171b22; color:#f4f6f8; border-color:#39414b; }
+:is(.card, .metric, .table-panel, .rankings-card, .feed-card, .featured-tools, .profile-summary, .sync-card, .live-league, dialog, .dialog, .modal) :is(h1,h2,h3,h4,strong,label,th,td) { color:inherit; }
+:is(.workspace, .home-below) :is(p,small) { color:#b7c0cb; }
+:is(.workspace, .home-below) a { color:#ccff00; }
+table th, .rankings-card th { background:#242a33; color:#f4f6f8; }
+table td, table th { border-color:#39414b; }
+.home-below .feed-card, .standalone-feed .feed-card { background:#171b22; color:#f4f6f8; }
+.feed-title, .feed-author, .feed-filters button, .member-tabs button { color:#f4f6f8; }
+.feed-promotion { background:#242a33; color:#f4f6f8; }
+.feed-promotion>a, .feed-promo-badge { background:#ccff00; color:#0b0d10; }
+.draft-pulse-mark { background:#ccff00; }
+@media (max-width:760px) {
+ .topbar { background:#171b22; color:#f4f6f8; }
+ .topbar .coach-link, .topbar .search-button, .topbar .account-area > button:not(.avatar) { background:#303844; color:#f4f6f8; }
+ .mobile-playbook button { background:#171b22; color:#f4f6f8; border-color:#39414b; }
+}
+/* Keep the app shell and its controls consistent across route-specific layouts. */
+.global-shell .workspace, .global-shell.rankings-shell .workspace, .playbook-shell .workspace { background:#0b0d10; color:#f4f6f8; }
+.section-title select, .rankings-sidebar .section-title span { background:#242a33; color:#f4f6f8; border-color:#46505b; }
+.workspace a.primary, .home-below a.primary, .workspace .primary, .home-below .primary { color:#0b0d10; background:#ccff00; border-color:#ccff00; }
+.workspace a.primary:hover, .home-below a.primary:hover { color:#0b0d10; background:#dbff57; }
+.feed-empty, .featured-tool-card, .feed-filter-menu, .feed-filters .filter-left button, .feed-filters .filter-right button { background:#171b22; color:#f4f6f8; border-color:#39414b; }
+.featured-tool-card h3, .feed-featured-tools h2, .feed-empty { color:#f4f6f8; }
+.featured-tool-card a { background:#ccff00; color:#0b0d10 !important; }
+.global-shell .rail a.active svg { background:#ccff00; color:#0b0d10; }
+.global-shell:has(.standalone-feed) .workspace, .global-shell:has(.member-layout) .workspace { background:#0b0d10; }
