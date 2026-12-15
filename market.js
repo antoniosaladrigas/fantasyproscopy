@@ -27,7 +27,7 @@ export function renderMarketValues(path) {
       <div class="rankings-table-wrap"><table aria-label="Trade market values"><thead>
       <tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Market</th><th scope="col">Market History</th></tr>
       </thead><tbody id="market-rows"></tbody></table></div>
-      <p><a href="https://www.fantasypros.com${marketBase + format}">Source FantasyPros</a></p>
+
     </section>
   </section>`;
 }

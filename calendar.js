@@ -10,7 +10,7 @@ export function renderCalendar(position, mode) {
         <button type="button" id="calendar-export" disabled>Download data</button></div>
     </header>
     <section class="calendar-method"><h2>What is a fantasy football matchup calendar?</h2>
-      <p>Compare weekly opponents by position. The ratings adjust for strength of schedule, with favorable matchups highlighted in green. <a href="https://www.fantasypros.com/nfl-matchup-ratings/">How matchup ratings work</a></p>
+      <p>Compare weekly opponents by position. The ratings adjust for strength of schedule, with favorable matchups highlighted in green. </p>
     </section>
     <nav class="market-formats" aria-label="Calendar position">${calendarPositions.map(name =>
       `<a class="side-link${name === position ? ' active' : ''}" href="${pathFor(name)}${mode === 'ranks' ? '?show=ranks' : ''}">${name}</a>`).join('')}</nav>
@@ -22,7 +22,7 @@ export function renderCalendar(position, mode) {
         <th scope="col">ECR</th><th scope="col">Player</th>${Array.from({ length: 18 }, (_, index) =>
           `<th scope="col" aria-label="Week ${index + 1}">${index + 1}</th>`).join('')}
       </tr></thead><tbody id="calendar-rows"></tbody></table></div>
-      <p><a href="https://www.fantasypros.com${pathFor(position)}">Source FantasyPros</a></p>
+
     </section>
   </section>`;
 }

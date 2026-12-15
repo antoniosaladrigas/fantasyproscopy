@@ -1,3 +1,4 @@
+import { playerAvatar } from './avatar.js';
 import { buildOwnership } from './lineup-advice.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 
@@ -9,7 +10,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;',
 const detailPath = slug => detailRoot + slug;
 const practiceText = (practices, fallback = '—') => practices.filter(p=>p.submitted).map(p=>`${p.day} (${p.status ?? 'N/A'})`).join(', ') || fallback;
 const matchup = player => player.opponent ? (player.location === 'at' ? '@' : 'vs. ') + player.opponent : player.team==='FA'?'Free Agent':'BYE';
-const headshot = player => /^\d+$/.test(player.id) ? `<img src="https://images.fantasypros.com/images/players/nfl/${player.id}/headshot/250x250.png" alt="Headshot of ${esc(player.name)}" loading="lazy">` : '';
+const headshot = player => playerAvatar(player.name, player.position);
 export function chanceGauge(player, large = false) {
   const blank = player.ir || player.probability == null;
   const value = player.ir ? 'IR' : player.percentage == null ? '—' : player.percentage + '%';
@@ -32,7 +33,7 @@ export function renderPlaying(path) {
     </div><p id="playing-status" role="status">Loading live injury probabilities…</p><p id="playing-league-status" role="status"></p>
     <div class="playing-table-wrap"><table class="playing-table" aria-label="Are They Playing?"><thead><tr><th>Player</th><th><button id="playing-sort">Chance to Play</button></th><th class="playing-injury">Injury</th><th class="playing-matchup">Matchup</th><th class="playing-practice">Practice Reports</th><th>Actions</th></tr></thead><tbody id="playing-rows"></tbody></table></div>
     <div id="playing-empty" hidden><h2>No injured players found</h2><button id="playing-reset">Clear Filters</button></div>
-    <p class="playing-source"><a href="https://www.fantasypros.com${playingPath}">Probabilities and practice reports from FantasyPros</a></p></section></section>`;
+    </section></section>`;
 }
 async function json(slug) {
   const response=await fetch('/api/playing'+(slug?'?'+new URLSearchParams({slug}):''),{signal:AbortSignal.timeout(20000)});
@@ -47,7 +48,7 @@ export async function bindPlaying(path) {
     const data=await json();
     function render(){
       const players=filterPlaying(data.players,state);
-      body.innerHTML=players.map(player=>`<tr class="${state.isMine(player)?'playing-owned':''}"><td><div class="playing-player"><a href="${detailPath(player.slug)}">${headshot(player)}</a><div><a href="${detailPath(player.slug)}" title="${esc(player.name)}">${esc(player.shortName)}</a><span> ${esc(player.position)} - ${esc(player.team)} <b>${esc(player.status)}</b></span><a class="playing-card-link" href="https://www.fantasypros.com/nfl/players/${player.slug}.php" aria-label="Open player card for ${esc(player.name)}">▤</a></div></div></td>
+      body.innerHTML=players.map(player=>`<tr class="${state.isMine(player)?'playing-owned':''}"><td><div class="playing-player"><a href="${detailPath(player.slug)}">${headshot(player)}</a><div><a href="${detailPath(player.slug)}" title="${esc(player.name)}">${esc(player.shortName)}</a><span> ${esc(player.position)} - ${esc(player.team)} <b>${esc(player.status)}</b></span></div></div></td>
         <td>${chanceGauge(player)}</td><td class="playing-injury">${esc(player.nonInjury?'Not Injury Related':player.injury||'—')}</td><td class="playing-matchup">${esc(matchup(player))}</td><td class="playing-practice">${esc(player.ir?'Injured Reserve':practiceText(player.practices))}</td><td><a href="${detailPath(player.slug)}" class="playing-details-link"><span>View Details</span><span>View</span></a></td></tr>`).join('');
       status.textContent=`${players.length} injured ${players.length===1?'player':'players'} · Week ${data.week} (${data.year})`;
       empty.hidden=players.length>0;
@@ -95,13 +96,13 @@ async function bindPlayingDetail(slug) {
     const data=await json(slug),player=data.player;
     root.innerHTML=`<header class="playing-heading"><h1>Is ${esc(player.name)} Playing This Week?</h1><p>Find out if ${esc(player.name)} is playing in Week ${data.week}</p></header>
       <section class="playing-injury-report"><h2>Injury Report</h2><div class="playing-report-grid"><div><div class="playing-detail-bio">${headshot(player)}<div><h2>${esc(player.name)}</h2><p>${esc(player.position)} - ${esc(player.team)} · Week ${data.week} ${esc(matchup(player))}</p><span>${esc(player.statusLabel||'Active')}</span> · ${esc(player.injury||'—')}</div></div><div class="playing-practice-cards">${player.practices.map(practice=>`<article><small>${esc(practice.day)}</small><strong>${practice.submitted?esc(({FP:'Full',LP:'Limited',DNP:'Did Not Practice'})[practice.status]||practice.status||'Not Listed'):'Waiting for practice report'}</strong></article>`).join('')}</div></div>${chanceGauge(player,true)}</div>
-      <p>FantasyPros ${player.ir?'lists this player on injured reserve.':player.probability==null?'has not published a playing probability for this player.':`estimates the chance that ${esc(player.name)} will play this week at ${player.percentage}%.`}</p>
+      <p>published source ${player.ir?'lists this player on injured reserve.':player.probability==null?'has not published a playing probability for this player.':`estimates the chance that ${esc(player.name)} will play this week at ${player.percentage}%.`}</p>
       ${data.updated?`<p class="playing-updated">Last Updated: ${esc(data.updated)} UTC</p>`:''}
       <div class="playing-detail-metrics"><div><small>Wk ${data.week} Rank</small><strong>${player.positionRank?player.position+player.positionRank:'—'}</strong>${data.experts?`<small>From ${data.experts} experts</small>`:''}</div><div><small>Matchup</small><strong>${esc(matchup(player))}</strong>${data.stars?`<small aria-label="${data.stars} out of 5 stars">${'★'.repeat(data.stars)}${'☆'.repeat(5-data.stars)}</small>`:''}</div></div></section>
       <section class="playing-history"><h2>Practice History</h2><h3>Last 5 Weeks</h3><div class="rankings-table-wrap"><table aria-label="Practice history"><thead><tr><th>Week</th><th>Practice Reports</th><th>Injury</th><th>Game Status</th></tr></thead><tbody>${data.history.map(row=>`<tr><td>${row.week}</td><td>${esc(row.bye?'Bye Week':practiceText(row.practices,'Not on Injury Report'))}</td><td>${esc(row.injury||'—')}</td><td>${esc(row.status||'—')}</td></tr>`).join('')}</tbody></table></div></section>
-      <section class="playing-key-info"><h2>Key Info</h2><ul><li>${player.percentage==null?'No playing probability is currently published.':`The FantasyPros playing probability for ${esc(player.name)} is ${player.percentage}%.`}</li><li>Injury: ${esc(player.injury||'Not listed')}</li><li>Practice: ${esc(practiceText(player.practices,'Waiting for practice report'))}</li></ul><a href="/nfl/myplaybook/waiver-central.php">Check Waiver Central for available players</a></section>
-      ${data.headlines.length?`<section class="playing-news"><h2>Latest News</h2>${data.headlines.map(news=>`<h3>${esc(news.title)}</h3>`).join('')}<a href="https://www.fantasypros.com${detailPath(slug)}">Read the latest reports on FantasyPros</a></section>`:''}
+      <section class="playing-key-info"><h2>Key Info</h2><ul><li>${player.percentage==null?'No playing probability is currently published.':`The published source playing probability for ${esc(player.name)} is ${player.percentage}%.`}</li><li>Injury: ${esc(player.injury||'Not listed')}</li><li>Practice: ${esc(practiceText(player.practices,'Waiting for practice report'))}</li></ul><a href="/nfl/myplaybook/waiver-central.php">Check Waiver Central for available players</a></section>
+      ${data.headlines.length?`<section class="playing-news"><h2>Latest News</h2>${data.headlines.map(news=>`<h3>${esc(news.title)}</h3>`).join('')}</section>`:''}
       ${data.adjacent.length?`<section><h2>Similar Players</h2><ul>${data.adjacent.map(other=>`<li><a href="${detailPath(other.slug)}">Is ${esc(other.name)} playing this week?</a></li>`).join('')}</ul></section>`:''}
-      <p class="playing-source"><a href="https://www.fantasypros.com${detailPath(slug)}">Probability and practice data from FantasyPros</a></p>`;
+      `;
   }catch{root.innerHTML='<p role="status">This player’s injury report is unavailable. Return to Are They Playing? to see the current list.</p>';}
 }

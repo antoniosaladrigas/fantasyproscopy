@@ -42,7 +42,7 @@ export function bindTradeAnalyzer(root, snapshot, own, teamName) {
       status.textContent = 'Select players on both teams to compare their rest-of-season ranks.';
       return;
     }
-    status.textContent = rankingStatus || 'FantasyPros rest-of-season consensus ranks. Lower ranks are better.';
+    status.textContent = rankingStatus || 'published rest-of-season consensus ranks. Lower ranks are better.';
     for (const [title, selected] of [['Trade Away', away], ['Trade For', receive]]) {
       const list = element('ul');
       for (const id of selected) {

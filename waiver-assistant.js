@@ -1,3 +1,4 @@
+import { playerAvatar } from './avatar.js';
 import { readConnectedLeague, loadConnectedLeagueSnapshot } from './league-sync.js';
 import { buildOwnership, playerKey } from './lineup-advice.js';
 import { positionLinks, groupLinks, scoringLinks, getRankingPage } from './ranking-routes.js';
@@ -10,8 +11,8 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const fmt=(v,d=1)=>finiteValue(v)===null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const delta=value=>finiteValue(value)===null?'—':(value>=0?'+':'')+fmt(value);
 const short=p=>p?.shortName||p?.name||'No player selected';
-const playerUrl=p=>p?.filename&&/^[a-z0-9-]+\.php$/.test(p.filename)?'https://www.fantasypros.com/nfl/players/'+p.filename:null;
-const headshot=p=>p&&/^\d+$/.test(String(p.id))?`<img src="https://images.fantasypros.com/images/players/nfl/${p.id}/headshot/250x250.png" alt="Headshot of ${esc(p.name)}" loading="lazy">`:`<span class="wa-avatar" aria-hidden="true">${esc(p?.position==='DST'?p.team:'♟')}</span>`;
+const playerUrl=p=>p?.filename&&/^[a-z0-9-]+\.php$/.test(p.filename)?'/nfl/myplaybook/are-they-playing/'+p.filename.slice(0,-4):null;
+const headshot=p=>playerAvatar(p?.name,p?.position);
 const stars=value=>value?`<span class="wa-stars" aria-label="${value} out of 5 stars">${'★'.repeat(value)}<span>${'★'.repeat(5-value)}</span></span>`:'';
 const rank=p=>esc(p?.positionRank||'—');
 function rankingPath(group,scoring){const path=groupLinks().find(([,name])=>name===group)?.[0];return scoringLinks(getRankingPage(path)).find(([,name])=>name===scoring)?.[0];}
@@ -24,7 +25,7 @@ export function renderWaiverAssistant(){return `<section class="page waiver-assi
       <div class="wa-scroll"><table aria-label="Players available to add"><caption class="sr-only">Players available to add</caption><thead><tr><th class="wa-select-heading"><span class="sr-only">Select</span></th><th>Add</th><th title="Published expert rank comparisons with a same-position bench player">Expert %</th><th class="wa-rank-heading">ROS</th></tr></thead><tbody id="wa-add-rows"></tbody></table></div></section>
     <section class="wa-drop-column"><h2 class="sr-only">Players to drop</h2><div class="wa-column-controls"><label class="sr-only" for="wa-team">Team</label><select id="wa-team"></select></div><div class="wa-scroll"><table aria-label="Players on the selected roster"><caption class="sr-only">Players on the selected roster</caption><thead><tr><th class="wa-select-heading"><span class="sr-only">Select</span></th><th>Drop</th><th class="wa-rank-heading">ROS</th></tr></thead><tbody id="wa-drop-rows"></tbody></table></div></section>
   </div><section id="wa-summary" class="wa-summary" aria-labelledby="wa-summary-title"><h2 id="wa-summary-title" class="sr-only">Move summary</h2><div id="wa-summary-content"></div></section>
-  <p class="wa-method">Expert percentages compare published ranks. Coverage is limited to available public expert lists; roster-based advice may differ from FantasyPros.</p></section>`;}
+  <p class="wa-method">Expert percentages compare published ranks. Coverage is limited to available public expert lists; roster-based advice may differ from the published source.</p></section>`;}
 
 export async function bindWaiverAssistant(query=new URLSearchParams(location.search)){
   const root=document.querySelector('.waiver-assistant'),status=root.querySelector('#wa-status'),connection=readConnectedLeague(),cache=new Map();
@@ -75,7 +76,7 @@ export async function bindWaiverAssistant(query=new URLSearchParams(location.sea
     function summaryHTML(showActions=true){const result=move(),agreement=votesFor(state.add,state.drop),complete=Boolean(result),host=hostPlayersLink(connection),isOwn=roster.id===own.id;
       return `<div class="wa-summary-grid">${summaryPlayer(state.add,'add')}<figure class="wa-agreement" style="--wa-agree:${agreement.percent??0}%"><div><strong>${agreement.percent===null?'—':agreement.percent+'%'}</strong><span>Experts</span><span>${state.period==='weekly'?'Weekly':'ROS'}</span></div><figcaption class="sr-only">${agreement.count} published experts ranked both players.</figcaption></figure>${summaryPlayer(state.drop,'drop')}</div>
       ${complete?`<dl class="wa-impact"><div><dt>Wk ${snapshot.week} <span>Win prob</span></dt><dd title="Win probability is unavailable">—</dd></div><div><dt>Wk ${snapshot.week} <span>Proj pts</span></dt><dd>${delta(result.weeklyChange)}</dd></div><div><dt>ROS <span>Power rank</span></dt><dd title="Power ranking is unavailable">—</dd></div></dl>`:''}
-      ${showActions?`<div class="wa-actions">${complete&&isOwn&&host?`<a href="${esc(host)}" target="_blank" rel="noopener noreferrer" title="Complete the claim on your league host">⊕ <span>Place Waiver Claim</span><span>Place Claim</span></a>`:'<button disabled>⊕ Place Waiver Claim</button>'}<button data-wa-full ${complete?'':'disabled'}>▥ <span>View Full Analysis</span><span>Full Analysis</span></button></div>`:''}
+      ${showActions?`<div class="wa-actions">${complete&&isOwn&&host?`<a href="${esc(host)}" target="_blank" rel="noopener noreferrer" title="Complete the claim on your league host">⊕ <span>Place Waiver Claim</span><span>Place Claim</span></a>`:'<button disabled>⊕ Place Waiver Claim</button>'}<button data-wa-full ${complete?'':'disabled'}> <span>View Full Analysis</span><span>Full Analysis</span></button></div>`:''}
       ${complete&&result.rosterSpaceWarning?'<p class="wa-warning">Dropping a reserve player may not free an active roster spot. Check your league host.</p>':''}`;
     }
     function renderSummary(){root.querySelector('#wa-summary-content').innerHTML=summaryHTML();}

@@ -34,7 +34,7 @@ export function renderProjections(position, query) {
       </div>
       <p id="projection-status" role="status">Loading live projections…</p>
       <div class="rankings-table-wrap"><table aria-labelledby="projection-title"><thead id="projection-columns"></thead><tbody id="projection-rows"></tbody></table></div>
-      <p><a href="https://www.fantasypros.com${projectionPath(position) + projectionQuery(scoring, period)}">Source FantasyPros</a></p>
+
     </section>` : `<a class="side-link" href="${pointsAllowedPath}">Fantasy Points Allowed</a> <a class="side-link" href="/nfl/matchups/qb.php">Matchup Calendar</a> <a class="side-link" href="/nfl/players/injuries.php">NFL Injuries</a> <a class="side-link" href="/nfl/injury-news.php">Injury News</a>`}
   </section>`;
 }
@@ -111,7 +111,7 @@ export function renderPointsAllowed() {
       <div class="rankings-table-wrap"><table aria-labelledby="allowed-title"><thead>
         <tr><th scope="col">Team</th><th scope="col">Rank</th><th scope="col">Points Allowed per Game</th></tr>
       </thead><tbody id="allowed-rows"></tbody></table></div>
-      <p><a href="https://www.fantasypros.com${pointsAllowedPath}">Source FantasyPros</a></p>
+
     </section>
   </section>`;
 }

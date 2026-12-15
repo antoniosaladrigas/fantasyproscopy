@@ -11,7 +11,7 @@ export function renderInjuries() {
         <a href="/nfl/injury-news.php">Latest Injury News</a><p id="injury-message" role="status">Loading live injury report…</p>
       </div>
       <div id="injury-groups"></div>
-      <p><a href="https://www.fantasypros.com${injuryReportPath}">Source FantasyPros</a></p>
+
     </section>
   </section>`;
 }
@@ -57,7 +57,7 @@ export async function bindInjuries() {
         for (const player of players) {
           const row = body.insertRow();
           const link = document.createElement('a');
-          link.href = 'https://www.fantasypros.com' + player.path;
+          link.href = '/nfl/myplaybook/are-they-playing.php';
           link.textContent = player.name;
           row.insertCell().append(link, player.team ? ' · ' + player.team : '');
           for (const value of [player.status, player.injury, player.rank]) row.insertCell().textContent = value || '—';

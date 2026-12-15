@@ -1,3 +1,5 @@
+import { uiIcon } from './icons.js';
+import { playerAvatar } from './avatar.js';
 import { buildOwnership, playerKey } from './lineup-advice.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, groupLinks, scoringLinks, positionLinks } from './ranking-routes.js';
@@ -36,7 +38,7 @@ export function renderPlayerList(type){
     <nav class="player-list-positions" aria-label="Player position">${['All',...positions].map(p=>`<button data-list-position="${p}" aria-pressed="${p==='All'}">${p==='All'?'All Positions':p}</button>`).join('')}</nav>
     <div class="player-list-controls"><nav class="player-list-views" aria-label="Player list view">${['Overview','Projections','Statistics','Schedule'].map(v=>`<button data-list-view="${v.toLowerCase()}" aria-pressed="${v==='Overview'}">${v}</button>`).join('')}</nav><select id="player-list-period" aria-label="Change the overview range"><option value="weekly">This Week</option><option value="pre">Preseason</option><option value="ros" selected>Rest of Season</option></select><label><input id="player-list-mine" type="checkbox"> Show My Players</label></div>
     <p id="player-list-status" role="status">Loading your league…</p><div id="player-list-tables"></div><p id="player-list-note" class="player-list-note"></p>
-    <p class="player-list-source"><a href="https://www.fantasypros.com${base+type}-players.php">Rankings and research from FantasyPros</a></p></section>`;
+    </section>`;
 }
 async function json(path,params){const response=await fetch(path+'?'+new URLSearchParams(params),{signal:AbortSignal.timeout(22000)});if(!response.ok)throw Error('Live research unavailable');return response.json();}
 const periods={ros:'Rest of Season',pre:'Draft'};
@@ -66,12 +68,12 @@ export async function bindPlayerList(type){
     async function rankings(path,weekly=false){const data=await get('/api/rankings',{path});if(String(data.year)!==season||(weekly&&Number(data.week)!==currentWeek))throw Error('Current rankings do not match your league season and week.');return data.players;}
     let weekly=null;
     async function weeklyRanks(){if(!weekly)weekly=Promise.all(positionLinks({scoring}).filter(([,p])=>positions.includes(p)).map(([path])=>rankings(path,true))).then(lists=>lists.flat()).catch(e=>{weekly=null;throw e;});return weekly;}
-    function bio(player){return `<div class="player-list-bio"><img src="https://images.fantasypros.com/images/players/nfl/${encodeURIComponent(player.id)}/headshot/250x250.png" alt="" loading="lazy"><span><a href="${player.filename?'https://www.fantasypros.com/nfl/players/'+player.filename:base+'are-they-playing.php'}">${esc(player.name)}</a><small>(${esc(player.team)}${state.view==='overview'?(player.bye?' - BYE: '+player.bye:''):' - '+esc(player.position)})</small></span></div>`;}
+    function bio(player){return `<div class="player-list-bio">${playerAvatar(player.name,player.position)}<span><a href="${base+'are-they-playing.php'}">${esc(player.name)}</a><small>(${esc(player.team)}${state.view==='overview'?(player.bye?' - BYE: '+player.bye:''):' - '+esc(player.position)})</small></span></div>`;}
     function actionCells(player){
       const own=ownership(player)==='mine',owner=owners.get(playerKey(player));
       if(type==='taken')return `<td class="player-list-owner">${esc(owner?.name||'—')}</td><td>${!own&&owner?`<a class="player-list-action" href="${base}trade-analyzer.php?${new URLSearchParams({target:owner.id})}" aria-label="Trade for ${esc(player.name)}">⇄</a>`:'—'}</td>`;
       const host=hostPlayersLink(connection);
-      return `<td>${!own?`<a class="player-list-action" href="${base}waiver-wire-analyzer.php?add=${encodeURIComponent(player.id)}" aria-label="Analyze ${esc(player.name)}">▥</a>`:'—'}</td><td>${!own&&host?`<a class="player-list-action" href="${esc(host)}" target="_blank" rel="noopener noreferrer" title="Open ${connection.provider==='espn'?'ESPN Add Players':'Sleeper league'} to add ${esc(player.name)}" aria-label="Add ${esc(player.name)} on ${connection.provider==='espn'?'ESPN':'Sleeper'}">＋</a>`:'—'}</td>`;
+      return `<td>${!own?`<a class="player-list-action" href="${base}waiver-wire-analyzer.php?add=${encodeURIComponent(player.id)}" aria-label="Analyze ${esc(player.name)}">${uiIcon('research')}</a>`:'—'}</td><td>${!own&&host?`<a class="player-list-action" href="${esc(host)}" target="_blank" rel="noopener noreferrer" title="Open ${connection.provider==='espn'?'ESPN Add Players':'Sleeper league'} to add ${esc(player.name)}" aria-label="Add ${esc(player.name)} on ${connection.provider==='espn'?'ESPN':'Sleeper'}">＋</a>`:'—'}</td>`;
     }
     const opponent=player=>`${esc(player.opponent||(player.bye===currentWeek?'BYE':'—'))}${player.kickoff?`<small>${esc(new Date(player.kickoff*1000).toLocaleString('en-US',{timeZone:'America/New_York',weekday:'short',hour:'numeric',minute:'2-digit'}))} ET</small>`:''}`;
     const stars=value=>value?`<span class="player-list-stars" aria-label="${value} out of 5 stars">${'★'.repeat(value)}<span>${'★'.repeat(5-value)}</span></span>`:'—';
@@ -124,14 +126,14 @@ export async function bindPlayerList(type){
         tables.dataset.view=view;
         status.dataset.ready='true';
         status.textContent=count?`${count} players · ${teamName} · ${scoring}`:'No ranked players match this view.';
-        note.textContent=view==='projections'?'Detailed projections use the public report preview. Missing detail is shown as —. Weekly points also use published FantasyPros projections. League scoring bonuses are not included.':view==='statistics'?'Season statistics use the selected reception scoring format. League scoring bonuses are not included.':view==='schedule'?'Matchup stars are the FantasyPros schedule ratings.':'ECR is the FantasyPros position consensus rank. Add opens your league host; complete any roster change there.';
+        note.textContent=view==='projections'?'Detailed projections use the public report preview. Missing detail is shown as —. Weekly points also use published published source projections. League scoring bonuses are not included.':view==='statistics'?'Season statistics use the selected reception scoring format. League scoring bonuses are not included.':view==='schedule'?'Matchup stars are the published source schedule ratings.':'ECR is the published source position consensus rank. Add opens your league host; complete any roster change there.';
       }catch(error){if(current===request)status.textContent=error.message||'Live player research is temporarily unavailable.';}
     }
     root.addEventListener('click',async event=>{
       const pos=event.target.closest('[data-list-position]'),view=event.target.closest('[data-list-view]');
       if(pos){state.position=pos.dataset.listPosition;draw();return;}
       if(view){state.view=view.dataset.listView;if(state.view==='projections'&&state.period==='ros'){state.period='weekly';range.value='weekly';}draw();return;}
-      const news=event.target.closest('[data-list-news]');if(news){openDialog(news.dataset.playerName+' News','<p role="status">Loading headlines…</p>');try{const data=await get('/api/playing',{slug:news.dataset.listNews});const body=document.querySelector('#player-list-dialog .player-list-dialog-body');if(body)body.innerHTML=(data.headlines.length?data.headlines.map(n=>`<h3>${esc(n.title)}</h3>`).join(''):'<p>No recent public headlines.</p>')+`<a href="https://www.fantasypros.com/nfl/news/${news.dataset.listNews}.php">Read news on FantasyPros</a>`;}catch{const body=document.querySelector('#player-list-dialog .player-list-dialog-body');if(body)body.textContent='Headlines are temporarily unavailable.';}}
+      const news=event.target.closest('[data-list-news]');if(news){openDialog(news.dataset.playerName+' News','<p role="status">Loading headlines…</p>');try{const data=await get('/api/playing',{slug:news.dataset.listNews});const body=document.querySelector('#player-list-dialog .player-list-dialog-body');if(body)body.innerHTML=(data.headlines.length?data.headlines.map(n=>`<h3>${esc(n.title)}</h3>`).join(''):'<p>No recent public headlines.</p>');}catch{const body=document.querySelector('#player-list-dialog .player-list-dialog-body');if(body)body.textContent='Headlines are temporarily unavailable.';}}
     });
     root.querySelector('#player-list-mine').addEventListener('change',event=>{state.showMine=event.target.checked;draw();});
     range.addEventListener('change',()=>{state.period=range.value;draw();});

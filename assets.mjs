@@ -11,3 +11,5 @@ assets.set('/league-recap.css',['league-recap.css','text/css']);
 assets.set('/url-utils.js',['url-utils.js','text/javascript']);
 assets.set('/tokens.css',['tokens.css','text/css']);
 assets.set('/theme.css',['theme.css','text/css']);
+assets.set('/icons.js',['icons.js','text/javascript']);
+assets.set('/avatar.js',['avatar.js','text/javascript']);

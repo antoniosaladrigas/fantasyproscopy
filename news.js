@@ -54,22 +54,12 @@ export async function bindNews(category, query) {
     for (const story of data.stories) {
       const card = document.createElement('article');
       card.className = 'news-story';
-      if (story.image) {
-        const image = document.createElement('img');
-        image.src = story.image;
-        image.alt = '';
-        image.width = image.height = 70;
-        image.loading = 'lazy';
-        card.append(image);
-      }
+
       const details = document.createElement('div');
       const heading = document.createElement('h2');
-      const link = document.createElement('a');
-      link.href = 'https://www.fantasypros.com' + story.path;
-      link.textContent = story.title;
-      heading.append(link);
+      heading.textContent = story.title;
       const meta = document.createElement('p');
-      meta.textContent = [story.playerTeam, story.published, story.author && 'By ' + story.author].filter(Boolean).join(' · ');
+      meta.textContent = [story.playerTeam, story.published].filter(Boolean).join(' · ');
       details.append(heading, meta);
       card.append(details);
       stories.append(card);

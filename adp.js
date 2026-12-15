@@ -18,7 +18,7 @@ export function renderAdp(path) {
         <label>Search players<input type="search" id="adp-search" disabled></label><p id="adp-status" role="status">Loading live ADP…</p>
       </div><p id="adp-access" class="adp-access" hidden></p>
       <div class="rankings-table-wrap"><table aria-labelledby="adp-title"><thead><tr id="adp-columns"></tr></thead><tbody id="adp-rows"></tbody></table></div>
-      <p><a href="https://www.fantasypros.com${path}" id="adp-source-link">Source FantasyPros</a></p>
+
     </section>
   </section>`;
 }
@@ -49,11 +49,10 @@ export async function bindAdp(path, params = new URLSearchParams()) {
     const data = await response.json();
     document.querySelector('#adp-title').textContent = data.title;
     document.querySelector('#adp-subtitle').textContent = data.subtitle;
-    document.querySelector('#adp-source-link').href = 'https://www.fantasypros.com' + path + (params.get('year') ? '?' + new URLSearchParams({year:params.get('year')}) : '');
     if (data.preview) {
       const access = document.querySelector('#adp-access'); access.hidden = false;
       access.append(`Public preview · ${data.rows.length} players. `);
-      const link = document.createElement('a');link.href = 'https://www.fantasypros.com' + path; link.textContent = 'Sign in at FantasyPros to view the full table.';access.append(link);
+      access.append('Preview table shown.');
     }
     const season = document.querySelector('#adp-season');
     if (data.seasons.length) {
@@ -75,7 +74,7 @@ export async function bindAdp(path, params = new URLSearchParams()) {
         data.fields.forEach((field,index) => {
           const cell = row.insertCell();
           if (field.key === 'player') {
-            const link = document.createElement('a');link.textContent = player.name;link.href = 'https://www.fantasypros.com' + player.path;cell.append(link);
+            cell.append(document.createTextNode(player.name));
             const meta = document.createElement('small');meta.textContent = ' ' + player.meta + (player.status ? ' · ' + player.status : '');cell.append(meta);
           } else {
             const value = player.values[index];cell.textContent = value == null ? '—' : typeof value === 'number' && field.decimals ? value.toFixed(field.decimals) : value;

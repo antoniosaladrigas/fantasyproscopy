@@ -1,3 +1,5 @@
+import { playerAvatar } from './avatar.js';
+import { uiIcon } from './icons.js';
 import { loadConnectedLeagueSnapshot, readConnectedLeague } from './league-sync.js';
 import { getRankingPage, groupLinks, scoringLinks } from './ranking-routes.js';
 
@@ -11,16 +13,16 @@ export function isMockDraft(path) {
 
 export function renderDraftLanding() {
   return `<section class="page draft-landing">
-    <header><h1>The Ultimate Cheat Code for Your Draft</h1><p>Get ready for fantasy football with Draft Wizard.</p>
+    <header><h1>The Ultimate Cheat Code for Your Draft</h1><p>Get ready for fantasy football with Draft Lab.</p>
       <div class="draft-hero-actions"><a class="primary" href="/myleagues/league-sync/">Sync Your League</a><a class="primary" href="${mockPath}">Try a Mock Draft</a></div>
       <p><a href="#draft-tools">View our Football Draft Software »</a></p>
-      <a href="${mockPath}"><img src="https://cdn.fantasypros.com/csw/images/dw_draftroom_nfl_2024_top.png" alt="Open Draft Simulator"></a>
+      <a class="mock-preview" href="${mockPath}"><strong>Practice your draft</strong><span>Open Draft Simulator →</span></a>
     </header>
     <section id="draft-tools"><h2>Fantasy Football Draft Tools</h2><div class="draft-tools">
       <a class="card" href="${mockPath}"><h3>Draft Simulator</h3><p>Practice a snake draft with live rankings.</p></a>
       <a class="card" href="/nfl/rankings/consensus-cheatsheets.php"><h3>Draft Rankings</h3><p>Explore expert consensus rankings by scoring format.</p></a>
       <a class="card" href="/nfl/projections/qb.php?week=draft"><h3>Draft Projections</h3><p>Compare preseason stat projections.</p></a>
-      <a class="card" href="/myleagues/league-sync/"><h3>Sync Your League</h3><p>Connect a Sleeper league to My Playbook.</p></a>
+      <a class="card" href="/myleagues/league-sync/"><h3>Sync Your League</h3><p>Connect a Sleeper league to Team Hub.</p></a>
     </div></section>
   </section>`;
 }
@@ -70,11 +72,11 @@ export function renderMockDraft() {
         <div class="mock-roster-inputs">${rosterInputs(defaultRoster)}</div>
         <details><summary>Show More Positions</summary><div class="mock-roster-inputs">${rosterInputs(extraSlots)}</div></details>
       </fieldset>
-      <footer class="mock-config-actions"><a href="/draft/">Draft Wizard</a><button class="primary" type="submit">Start Draft</button></footer>
+      <footer class="mock-config-actions"><a href="/draft/">Draft Lab</a><button class="primary" type="submit">Start Draft</button></footer>
       <p role="status"></p>
     </form>
     <section class="mock-room" hidden>
-      <header class="mock-room-header"><h2><span class="draft-pulse-mark" aria-hidden="true">⌁</span>Draft Simulator</h2>
+      <header class="mock-room-header"><h2><span class="draft-pulse-mark" aria-hidden="true">${uiIcon('pulse')}</span>Draft Simulator</h2>
         <label>Search players <input id="mock-search" type="search"></label>
         <p role="status" id="mock-turn"></p><button type="button" data-auto-draft>Auto Draft</button><button type="button" data-toggle-picks aria-expanded="false" aria-controls="mock-picks-panel">Show Picks</button><button type="button" data-new-draft>New Draft</button>
       </header>
@@ -112,7 +114,7 @@ export function renderMockDraft() {
           <div data-draft-panel="sheets" hidden>
             <h2>Cheat Sheets</h2>
             <div class="mock-sheet-controls">
-              <span id="mock-sheet-source">Latest FantasyPros ECR</span>
+              <span id="mock-sheet-source">Latest published ECR</span>
               <label>Players <select id="mock-sheet-limit"><option value="20">Top 20</option><option value="40">Top 40</option><option value="60">Top 60</option></select></label>
               <label><input type="checkbox" id="mock-sheet-hide-tiers"> Hide Tiers</label>
               <label><input type="checkbox" id="mock-sheet-hide-drafted"> Hide Drafted</label>
@@ -121,7 +123,7 @@ export function renderMockDraft() {
           </div>
           <div data-draft-panel="results" hidden>
             <h2>Draft Analysis</h2>
-            <p>Review your roster and compare each pick with the FantasyPros consensus rank used in this mock.</p>
+            <p>Review your roster and compare each pick with the published consensus rank used in this mock.</p>
             <div class="mock-result-summary"></div>
             <h3>Pick Analysis</h3>
             <div class="mock-grid-wrap"><table class="mock-result-table" aria-label="Your draft picks">
@@ -227,11 +229,7 @@ export function bindMockDraft() {
   function playerRow(parent, player, canQueue, draftedSeat) {
     const item = add(parent, 'div', '');
     if (!canQueue && /^\d+$/.test(String(player.id))) {
-      const image = document.createElement('img');
-      image.src = `https://images.fantasypros.com/images/players/nfl/${player.id}/headshot/70x70.png`;
-      image.alt = '';
-      image.width = image.height = 70;
-      item.append(image);
+      item.insertAdjacentHTML('beforeend', playerAvatar(player.name, player.position));
     }
     const details = add(item, 'span', '');
     add(details, 'strong', player.name);

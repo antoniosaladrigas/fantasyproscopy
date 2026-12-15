@@ -84,7 +84,7 @@ export function renderRankings(route) {
       <div class="rankings-table-wrap"><table aria-labelledby="rankings-title">
         <thead><tr id="rankings-columns"></tr></thead><tbody id="rankings-rows"></tbody>
       </table></div>
-      <p><a href="https://www.fantasypros.com${route}">Source FantasyPros</a></p>
+
     </section>` : `<nav aria-label="Ranking type">${links(groupLinks(sport))}</nav>`}
   </section>`;
 }

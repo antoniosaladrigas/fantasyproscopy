@@ -1,4 +1,9 @@
 :root {
+ color-scheme:dark;
+ --bg-backdrop:rgba(6,8,12,.72); --border-strong:#374357; --text-secondary:#cbd5e1; --text-on-volt:#0b0e14;
+ --accent-volt-hover:#d8fb6b; --accent-link-hover:#6ee7b7; --accent-soft:rgba(52,211,153,.14); --focus-ring:#c8f542;
+ --status-good-bg:rgba(52,211,153,.14); --status-warn-bg:rgba(251,191,36,.14); --status-bad-bg:rgba(248,113,113,.14);
+ --pos-qb:var(--position-qb); --pos-rb:var(--position-rb); --pos-wr:var(--position-wr); --pos-te:var(--position-te); --pos-k:var(--position-k); --pos-dst:var(--position-dst); --pos-flx:var(--position-flx);
  --bg-canvas:#0b0e14; --bg-surface:#141922; --bg-elevated:#1e2532; --bg-hover:#273042; --border-subtle:#2b3446;
  --text-primary:#f1f5f9; --text-muted:#94a3b8; --accent-volt:#c8f542; --accent-link:#34d399;
  --status-good:#34d399; --status-warn:#fbbf24; --status-bad:#f87171;

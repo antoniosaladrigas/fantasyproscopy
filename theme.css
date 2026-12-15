@@ -81,3 +81,37 @@ table td, table th { border-color:var(--border-subtle); }
 .position-k .slot-cell:before { background:var(--position-k); }
 .position-dst .slot-cell:before { background:var(--position-dst); }
 .position-flx .slot-cell:before { background:var(--position-flx); }
+.ui-icon { display:inline-block; width:1.2em; height:1.2em; vertical-align:-.2em; flex:none; }
+.metric-icon .ui-icon, .catalog-icon .ui-icon, .feed-promo-badge .ui-icon, .draft-pulse-mark .ui-icon { width:1em; height:1em; }
+.pinned .ui-icon { width:14px; height:14px; }
+.player-avatar { display:inline-grid; place-items:center; width:38px; height:38px; flex:none; border-radius:50%; background:var(--bg-hover); color:var(--text-primary); font-weight:700; font-size:12px; }
+.feed-promo-art .ui-icon { width:180px; height:180px; color:var(--accent-link); opacity:.3; }
+.member-banner, .mock-preview { display:flex; min-height:160px; flex-direction:column; justify-content:center; gap:12px; padding:28px; border-radius:16px; background:linear-gradient(120deg,var(--bg-elevated),var(--bg-hover)); color:var(--text-primary); }
+.member-banner strong, .mock-preview strong { font-size:24px; }
+.home .hero h1 { line-height:1.12; font-weight:400; }
+.waiver-planner-page .card .primary { display:inline-block; padding:10px 16px; margin-right:16px; border-radius:6px; }
+.wsis-heading #wsis-settings { color:var(--text-primary); background:var(--bg-elevated); }
+.wsis-aside article small, .sport-tag { color:var(--accent-link); background:var(--accent-soft); }
+.wa-period, .wa-period label, .wa-period label:has(input:checked) { color:var(--text-primary); background:var(--bg-elevated); border-color:var(--border-subtle); }
+.wa-period label:has(input:checked) { background:var(--bg-hover); }
+.rankings-card .rankings-league { color:var(--accent-link); background:var(--bg-elevated); border-color:var(--border-subtle); }
+.feed-promotion > button { color:var(--text-primary); background:var(--bg-elevated); }
+/* Team Hub cards and lineup tables */
+.member-banner { display:flex; line-height:1.35; color:var(--text-primary); }
+.member-banner strong { color:var(--text-primary); }
+.member-banner span { color:var(--accent-link); }
+.game-plan, .latest-card, .noncommercial-space { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); }
+.plan-content { background:linear-gradient(transparent,var(--bg-surface) 25%); }
+.plan-content > .helmet { background:var(--bg-elevated); color:var(--accent-link); border-color:var(--border-subtle); }
+.plan-ghost, .plan-ghost small, .latest-card > header { border-color:var(--border-subtle); }
+.plan-ghost > div > span { background:var(--bg-hover); }
+.plan-chips span, .latest-tabs button { background:var(--bg-elevated); color:var(--text-primary); border-color:var(--border-subtle); }
+.lineup-page .page-header { border-color:var(--border-subtle); }
+.lineup-page .page-header p, .lineup-table-section .player small, .lineup-table-section .matchup-cell small { color:var(--text-muted); }
+.lineup-table-section th { background:var(--bg-elevated); color:var(--text-primary); border-color:var(--border-subtle); }
+.lineup-table-section td { border-color:var(--border-subtle); }
+.lineup-table-section .slot-cell, .lineup-table-section .expert-vote { color:var(--text-primary); }
+.lineup-table-section .player a { color:var(--accent-link); }
+.lineup-table-section .expert-vote.high { background:var(--status-good-bg); color:var(--status-good); }
+.latest-tabs button[aria-selected=true], .latest-tabs button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent-link); border-color:var(--accent-link); }
+.lineup-page .outlined { color:var(--accent-link); border-color:var(--accent-link); }
