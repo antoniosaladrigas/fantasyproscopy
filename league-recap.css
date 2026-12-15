@@ -4,7 +4,7 @@
 .league-recap h2{font-size:15px;font-weight:600;margin:0 0 14px}
 .recap-period{display:flex;gap:25px;border-bottom:1px solid #e6e8eb;margin-bottom:16px}
 .recap-period button{font-size:14px;border:0;border-radius:0;padding:12px 0;background:none;color:#7c8287;border-bottom:3px solid transparent}
-.recap-period button[aria-pressed=true]{color:#242a2d;font-weight:600;border-bottom-color:#1381cb}
+.recap-period button[aria-pressed=true]{color:#242a2d;font-weight:600;border-bottom-color:#33ab7c}
 .recap-week select{width:158px;border:1px solid #e3e6ea;background:white;border-radius:5px;font-size:12px;padding:10px 12px}
 .recap-coverage{font-size:10px;color:#78818a;margin:12px 0 20px}
 .recap-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
@@ -18,11 +18,11 @@
 .recap-table-scroll tbody th{background:transparent;color:inherit}
 .recap-table-scroll tbody tr.recap-own-team{background:#388556;color:white;font-weight:600}.recap-table-scroll tbody tr.recap-own-team th,.recap-table-scroll tbody tr.recap-own-team td{color:white}.recap-table-scroll tbody td:nth-last-child(-n+2){white-space:nowrap}
 .recap-standing-note,.recap-limits{font-size:10px;color:#818991;line-height:1.7}.recap-limits{margin:18px 4px}
-.recap-share{border:1px solid #e2e4e6;border-radius:7px;box-shadow:0 1px 7px #0002;margin-top:22px;padding:18px}.recap-share p{font-size:13px;line-height:1.7}.recap-share button{font-size:12px;color:#1478b8;border-color:#aacde6;background:#f5fbff}
+.recap-share{border:1px solid #e2e4e6;border-radius:7px;box-shadow:0 1px 7px #0002;margin-top:22px;padding:18px}.recap-share p{font-size:13px;line-height:1.7}.recap-share button{font-size:12px;color:#2f9d72;border-color:#aae6cf;background:#f7fdfb}
 .recap-unavailable{border:1px solid #e3e7ec;border-radius:6px;font-size:12px;line-height:1.8;padding:25px}.recap-transactions{padding-top:90px}
 .recap-transaction-box{border:1px solid #e7e9ec;border-radius:15px;padding:30px 22px;min-height:490px}.recap-move-columns{display:grid;grid-template-columns:repeat(3,max-content);column-gap:35px;row-gap:25px;max-width:100%;overflow:auto}
 .recap-move-columns h2{font-size:12px;margin:0 0 7px;white-space:nowrap}.recap-move-columns h2>span{font-size:19px;vertical-align:middle;line-height:1}.recap-move-added{color:green}.recap-move-dropped{color:#d51b19}.recap-move-traded{color:#e0a400}
-.recap-move-columns ul{list-style:none;margin:0;padding:0}.recap-move-columns li{font-size:12px;line-height:1.5;white-space:nowrap}.recap-move-player{color:#2880b6}.recap-move-columns small,.recap-muted{font-size:11px;color:#888}.recap-transaction-box>p{font-size:13px}.league-recap #recap-status{font-size:13px}
+.recap-move-columns ul{list-style:none;margin:0;padding:0}.recap-move-columns li{font-size:12px;line-height:1.5;white-space:nowrap}.recap-move-player{color:#33ab7c}.recap-move-columns small,.recap-muted{font-size:11px;color:#888}.recap-transaction-box>p{font-size:13px}.league-recap #recap-status{font-size:13px}
 @media(max-width:1023px){.recap-grid{display:flex;flex-direction:column;gap:25px}}
 @media(min-width:768px) and (max-width:999px){.recap-awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.recap-awards>h2,.recap-awards>.recap-limits{grid-column:1/-1}.recap-awards>article{margin:0}}
 

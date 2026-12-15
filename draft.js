@@ -74,7 +74,7 @@ export function renderMockDraft() {
       <p role="status"></p>
     </form>
     <section class="mock-room" hidden>
-      <header class="mock-room-header"><h2><img src="https://images.fantasypros.com/images/branding/fantasypros-icon-fullcolor-dark-bg.svg" width="38" height="38" alt="">Draft Simulator</h2>
+      <header class="mock-room-header"><h2><span class="draft-pulse-mark" aria-hidden="true">⌁</span>Draft Simulator</h2>
         <label>Search players <input id="mock-search" type="search"></label>
         <p role="status" id="mock-turn"></p><button type="button" data-auto-draft>Auto Draft</button><button type="button" data-toggle-picks aria-expanded="false" aria-controls="mock-picks-panel">Show Picks</button><button type="button" data-new-draft>New Draft</button>
       </header>
