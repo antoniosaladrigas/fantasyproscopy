@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 const API = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/';
 const TEAM_API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams';
 const lineupSlots = {
@@ -8,6 +9,17 @@ const lineupSlots = {
 const playerPositions = { 1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 6: 'P', 7: 'DT', 8: 'DE', 9: 'LB', 10: 'CB', 11: 'S', 16: 'DST' };
 const finite = value => Number.isFinite(value) ? value : null;
 const positiveId = value => Number.isSafeInteger(value) && value > 0;
+
+// Private leagues need the member's ESPN sign-in cookies. They are only forwarded to ESPN.
+export function normalizeEspnAuth(auth) {
+  if (!auth || (!auth.espnS2 && !auth.swid)) return null;
+  const espnS2 = String(auth.espnS2 || '').trim();
+  let swid = String(auth.swid || '').trim().toUpperCase();
+  if (/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(swid)) swid = '{' + swid + '}';
+  if (!/^[A-Za-z0-9%+/=_.-]{40,2000}$/.test(espnS2) || !/^\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}$/.test(swid))
+    throw new EspnError('Check your ESPN sign-in values: espn_s2 is a long code and SWID looks like {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}.', 400);
+  return { espnS2, swid };
+}
 
 export class EspnError extends Error {
   constructor(message, status = 502) {
@@ -156,13 +168,18 @@ export function normalizeEspnResults(raw) {
 
 export function createEspnProvider({ fetchImpl = fetch, now = Date.now } = {}) {
   const cache = new Map();
-  async function request(url, ttl = 60000) {
-    const key = String(url);
+  async function request(url, ttl = 60000, auth = null) {
+    // Signed-in responses are cached per member so one user's private league never reaches another.
+    const key = String(url) + (auth ? '#' + createHash('sha256').update(auth.espnS2 + auth.swid).digest('hex') : '');
     const cached = cache.get(key);
     if (cached && cached.until > now()) return cached.pending;
     const pending = (async () => {
-      const response = await fetchImpl(key, { headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(12000) });
-      if ([401, 403].includes(response.status)) throw new EspnError('This ESPN league requires member access. Enter a league with public viewability enabled.', 403);
+      const headers = { accept: 'application/json' };
+      if (auth) headers.cookie = `espn_s2=${auth.espnS2}; SWID=${auth.swid}`;
+      const response = await fetchImpl(String(url), { headers, redirect: 'error', signal: AbortSignal.timeout(12000) });
+      if ([401, 403].includes(response.status)) throw auth
+        ? new EspnError('ESPN did not accept these sign-in values. Copy fresh espn_s2 and SWID values and try again.', 403)
+        : new EspnError('This ESPN league is private. Add your ESPN sign-in to connect it.', 403);
       if (response.status === 404) throw new EspnError('ESPN could not find this league in the selected season.', 404);
       if (!response.ok || !response.headers.get('content-type')?.includes('application/json') || !response.body) throw new EspnError('ESPN is temporarily unavailable.');
       const chunks = [];
@@ -184,22 +201,24 @@ export function createEspnProvider({ fetchImpl = fetch, now = Date.now } = {}) {
     }
   }
   return {
-    async getLeagueResults({ leagueId, season } = {}) {
+    async getLeagueResults({ leagueId, season, auth } = {}) {
       validateEspnSelection(leagueId, season);
+      auth = normalizeEspnAuth(auth);
       const url = new URL(API + season + '/segments/0/leagues/' + leagueId);
       for (const view of ['mSettings', 'mTeam', 'mMatchupScore']) url.searchParams.append('view', view);
-      const raw = await request(url);
+      const raw = await request(url, 60000, auth);
       if (String(raw.id) !== leagueId || String(raw.seasonId) !== String(season)) throw new EspnError('ESPN returned a different league or season.');
       return normalizeEspnResults(raw);
     },
-    async getLeagueSnapshot({ leagueId, season, week } = {}) {
+    async getLeagueSnapshot({ leagueId, season, week, auth } = {}) {
       validateEspnSelection(leagueId, season, week);
+      auth = normalizeEspnAuth(auth);
       const url = new URL(API + season + '/segments/0/leagues/' + leagueId);
       // mMatchup expands historical matchup rosters. Current rosters and schedule
       // scores are already supplied by mRoster and mMatchupScore.
       for (const view of ['mSettings', 'mRoster', 'mTeam', 'mMatchupScore']) url.searchParams.append('view', view);
       if (week != null) url.searchParams.set('scoringPeriodId', week);
-      const [raw, teamData] = await Promise.all([request(url), request(TEAM_API, 86400000)]);
+      const [raw, teamData] = await Promise.all([request(url, 60000, auth), request(TEAM_API, 86400000)]);
       if (String(raw.id) !== leagueId || String(raw.seasonId) !== String(season)) throw new EspnError('ESPN returned a different league or season.');
       const teams = teamData.sports?.[0]?.leagues?.[0]?.teams;
       if (!Array.isArray(teams)) throw new EspnError('ESPN team metadata is unavailable.');

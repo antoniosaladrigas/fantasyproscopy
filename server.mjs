@@ -31,6 +31,8 @@ const playing=createPlayingProvider();
 const stats=createStatsProvider();
 const ballots=createExpertBallotsProvider(rankings);
 let inFlight=0;
+// ESPN private-league cookies arrive in headers (never the URL) so they stay out of logs.
+const espnAuth=req=>({espnS2:req.headers['x-espn-s2']||'',swid:req.headers['x-espn-swid']||''});
 function sendJson(res,status,body,headers={}){
  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(body));
 }
@@ -96,12 +98,12 @@ async function api(req,res,url){
    return sendJson(res,404,{error:'Unknown rankings page'});
   }
   if(url.pathname==='/api/feed')return sendJson(res,200,await publicFeed());
-  if(url.pathname==='/api/leagues/espn/results')return sendJson(res,200,await espn.getLeagueResults({leagueId:p.get('league_id')||'',season:p.get('season')||''}));
+  if(url.pathname==='/api/leagues/espn/results')return sendJson(res,200,await espn.getLeagueResults({leagueId:p.get('league_id')||'',season:p.get('season')||'',auth:espnAuth(req)}));
   if(url.pathname==='/api/leagues/espn/transactions')return sendJson(res,403,{error:'ESPN requires member access for transaction activity. Open your league’s Recent Activity page.'});
   if(url.pathname==='/api/leagues/espn/snapshot'){
    const week=p.get('week');
    if(week!==null&&!/^\d{1,2}$/.test(week))return sendJson(res,400,{error:'Enter a valid week.'});
-   return sendJson(res,200,await espn.getLeagueSnapshot({leagueId:p.get('league_id')||'',season:p.get('season')||'',week:week===null?undefined:Number(week)}));
+   return sendJson(res,200,await espn.getLeagueSnapshot({leagueId:p.get('league_id')||'',season:p.get('season')||'',week:week===null?undefined:Number(week),auth:espnAuth(req)}));
   }
   if(url.pathname==='/api/leagues/sleeper/state')return sendJson(res,200,await sleeper.getState());
   if(url.pathname==='/api/leagues/sleeper/connect')return sendJson(res,200,await sleeper.connectUser({username:p.get('username')||'',season:p.get('season')||undefined}));

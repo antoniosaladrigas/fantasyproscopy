@@ -11,13 +11,17 @@ const format=value=>Number.isFinite(value)?value.toLocaleString('en-US',{maximum
 export function readConnectedLeague(){
  try{const saved=JSON.parse(localStorage.getItem(connectionKey));return ['sleeper','espn'].includes(saved?.provider)&&/^\d{1,25}$/.test(saved.leagueId)&&/^\d{1,25}$/.test(saved.userId)&&(saved.provider!=='espn'||/^20\d{2}$/.test(saved.season))?saved:null;}catch{return null;}
 }
-async function getJson(path,params={}){
- const query=new URLSearchParams(params),r=await fetch(path+(query.size?'?'+query:''),{signal:AbortSignal.timeout(25000)});
+// ESPN private leagues: the member's espn_s2 and SWID cookies, kept only in this browser.
+const espnAuthKey='fp-espn-auth-v1';
+function readEspnAuth(){try{const a=JSON.parse(localStorage.getItem(espnAuthKey));return a?.espnS2&&a?.swid?a:null;}catch{return null;}}
+export function leagueHeaders(connection){const auth=connection?.provider==='espn'&&readEspnAuth();return auth?{'X-Espn-S2':auth.espnS2,'X-Espn-Swid':auth.swid}:{};}
+async function getJson(path,params={},headers={}){
+ const query=new URLSearchParams(params),r=await fetch(path+(query.size?'?'+query:''),{headers,signal:AbortSignal.timeout(25000)});
  const data=await r.json();if(!r.ok)throw Error(data.error||'Unable to load your league.');return data;
 }
 export function loadConnectedLeagueSnapshot(connection, week) {
  const params={league_id:connection.leagueId,...(connection.provider==='espn'?{season:connection.season}:{}),...(week?{week}:{})};
- return getJson('/api/leagues/'+connection.provider+'/snapshot',params);
+ return getJson('/api/leagues/'+connection.provider+'/snapshot',params,leagueHeaders(connection));
 }
 const states=['Sport','Site','Sync'];
 function steps(active){return `<nav class="sync-progress" aria-label="League sync steps">${states.map((name,i)=>`<button data-sync-step="${i}" aria-label="${name} step${i===active?', current step':i<active?', completed':''}" ${i>=active?'disabled':''} class="${i===active?'current':i<active?'completed':''}"></button>`).join('')}</nav>`;}
@@ -46,22 +50,37 @@ function espnScreen(state) {
    <div class="sync-leagues">${snapshot.rosters.map(roster=>`<button data-espn-team="${roster.id}"><strong>${esc(rosterName(snapshot,roster))}</strong></button>`).join('')}</div>
    <button data-espn-back>Use another league</button>`;
  }
- return `${steps(2)}<h1>Connect with ESPN</h1><p>Enter a league with public viewability enabled, then select your team.</p>
+ const field=(id,name,label,value,extra='')=>`<label for="${id}">${label}</label><input id="${id}" name="${name}" value="${esc(value)}" ${state.busy?'disabled':''} ${extra}>`;
+ return `${steps(2)}<h1>Connect with ESPN</h1><p>Enter your league, then select your team. Works with public and private leagues.</p>
   <div class="sleeper-badge">ESPN</div><form class="sleeper-form espn-form">
-   <label for="espn-league">League URL or ID</label><input id="espn-league" name="espnLeague" required maxlength="300" value="${esc(state.espnLeague)}" ${state.busy?'disabled':''}>
-   <label for="espn-season">Season</label><input id="espn-season" name="espnSeason" inputmode="numeric" pattern="20[0-9]{2}" maxlength="4" required value="${esc(state.espnSeason)}" ${state.busy?'disabled':''}>
+   ${field('espn-league','espnLeague','League URL or ID',state.espnLeague,'required maxlength="300" autocomplete="off" placeholder="fantasy.espn.com/football/league?leagueId=…"')}
+   ${field('espn-season','espnSeason','Season',state.espnSeason,'inputmode="numeric" pattern="20[0-9]{2}" maxlength="4" required')}
+   <details class="espn-private" ${state.espnPrivate?'open':''}>
+    <summary>Private league? Add your ESPN sign-in</summary>
+    <p>ESPN doesn't offer sign-in for other apps, so private leagues use the two sign-in values ESPN saves in your browser.</p>
+    <ol>
+     <li>On a computer, sign in at <a href="https://fantasy.espn.com/" target="_blank" rel="noopener">fantasy.espn.com</a>.</li>
+     <li>Open developer tools (F12, or ⌥⌘I on Mac) → <strong>Application</strong> (Chrome/Edge) or <strong>Storage</strong> (Safari/Firefox) → <strong>Cookies</strong> → fantasy.espn.com.</li>
+     <li>Copy the values of <code>espn_s2</code> and <code>SWID</code> below.</li>
+    </ol>
+    ${field('espn-s2','espnS2','espn_s2',state.espnS2,'type="password" autocomplete="off" spellcheck="false" maxlength="2000"')}
+    ${field('espn-swid','espnSwid','SWID',state.espnSwid,'type="password" autocomplete="off" spellcheck="false" maxlength="40" placeholder="{XXXXXXXX-XXXX-…}"')}
+    <small>Saved only in this browser and sent to ESPN solely to read your league. Treat them like a password.${readEspnAuth()?' <button type="button" class="link-button" data-espn-forget>Forget saved sign-in</button>':''}</small>
+   </details>
    <button class="primary" type="submit" ${state.busy?'disabled':''}>${state.busy?'Connecting…':'Continue'}</button>
    <p class="sync-feedback" role="status">${esc(state.error)}</p>
-   <p><a href="https://support.espn.com/hc/en-us/articles/360000991871-Making-a-Private-League-Viewable-to-the-Public">ESPN public viewability settings</a></p>
   </form>`;
 }
 export function bindLeagueConnect(){
  const root=document.querySelector('#league-sync');if(!root)return;
- const state={step:0,username:'',provider:'Sleeper',espnLeague:'',espnSeason:String(new Date().getFullYear()),espnSnapshot:null,season:'',account:null,busy:false,error:'',connected:null,chooseSeason:false};
+ const savedEspn=readEspnAuth();
+ const state={step:0,username:'',provider:'Sleeper',espnLeague:'',espnSeason:String(new Date().getFullYear()),espnS2:savedEspn?.espnS2||'',espnSwid:savedEspn?.swid||'',espnPrivate:!!savedEspn,espnSnapshot:null,season:'',account:null,busy:false,error:'',connected:null,chooseSeason:false};
  const draw=()=>{root.innerHTML=screen(state);};
  root.addEventListener('input',e=>{
   if(e.target.name==='espnLeague')state.espnLeague=e.target.value;
-  if(e.target.name==='espnSeason')state.espnSeason=e.target.value;if(e.target.name==='username'){state.username=e.target.value;root.querySelector('button[type=submit]').disabled=!state.username.trim()||state.busy;}if(e.target.name==='season')state.season=e.target.value;});
+  if(e.target.name==='espnSeason')state.espnSeason=e.target.value;
+  if(e.target.name==='espnS2')state.espnS2=e.target.value.trim();
+  if(e.target.name==='espnSwid')state.espnSwid=e.target.value.trim();if(e.target.name==='username'){state.username=e.target.value;root.querySelector('button[type=submit]').disabled=!state.username.trim()||state.busy;}if(e.target.name==='season')state.season=e.target.value;});
  root.addEventListener('submit',async e=>{
   e.preventDefault();
   if(state.provider==='ESPN'){
@@ -69,8 +88,9 @@ export function bindLeagueConnect(){
    state.busy=true;state.error='';draw();
    try{
     const leagueId=parseEspnLeagueInput(state.espnLeague);
-    state.espnSnapshot=await getJson('/api/leagues/espn/snapshot',{league_id:leagueId,season:state.espnSeason});
-   }catch(err){state.error=err.message||'Unable to load this ESPN league.';}
+    const auth=state.espnS2||state.espnSwid?{'X-Espn-S2':state.espnS2,'X-Espn-Swid':state.espnSwid}:{};
+    state.espnSnapshot=await getJson('/api/leagues/espn/snapshot',{league_id:leagueId,season:state.espnSeason},auth);
+   }catch(err){state.error=err.message||'Unable to load this ESPN league.';if(/private|sign-in/i.test(state.error))state.espnPrivate=true;}
    finally{state.busy=false;draw();}
    return;
   }
@@ -87,8 +107,11 @@ export function bindLeagueConnect(){
    const snapshot=state.espnSnapshot,roster=snapshot.rosters.find(team=>team.id===Number(espnTeam.dataset.espnTeam));
    if(!roster)return;
    const connection={provider:'espn',leagueId:snapshot.league.id,userId:roster.ownerId,season:snapshot.league.season,name:snapshot.league.name};
-   localStorage.setItem(connectionKey,JSON.stringify(connection));state.connected=connection;draw();return;
+   localStorage.setItem(connectionKey,JSON.stringify(connection));
+   if(state.espnS2&&state.espnSwid)localStorage.setItem(espnAuthKey,JSON.stringify({espnS2:state.espnS2,swid:state.espnSwid}));else localStorage.removeItem(espnAuthKey);
+   state.connected=connection;draw();return;
   }
+  if(e.target.closest('[data-espn-forget]')){localStorage.removeItem(espnAuthKey);state.espnS2='';state.espnSwid='';draw();return;}
   if(e.target.closest('[data-espn-back]')&&!state.busy){state.espnSnapshot=null;draw();return;}
   if(e.target.closest('[data-sync-different]')&&!state.busy){state.account=null;state.chooseSeason=true;state.error='';draw();return;}
   const button=e.target.closest('[data-sync-league]');if(!button||state.busy)return;

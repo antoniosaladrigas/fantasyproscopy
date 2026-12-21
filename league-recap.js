@@ -1,4 +1,4 @@
-import{readConnectedLeague}from'./league-sync.js';
+import{readConnectedLeague,leagueHeaders}from'./league-sync.js';
 import{derivePostGame,recentPlayerMoves}from'./post-game-analysis.js';
 export const postGamePath='/nfl/myplaybook/post-game.php',transactionsPath='/nfl/myplaybook/league-transactions.php';
 export const recapType=path=>path===postGamePath?'post-game':path===transactionsPath?'transactions':null;
@@ -30,7 +30,7 @@ export async function bindLeagueRecap(kind){
  const root=document.querySelector('.league-recap'),body=root.querySelector('#recap-body'),status=root.querySelector('#recap-status'),connection=readConnectedLeague();
  if(!connection){status.innerHTML='<a href="/myleagues/league-sync/">Sync your league</a> to view '+(kind==='transactions'?'recent transactions.':'your post-game recap.');return;}
  const params={league_id:connection.leagueId,...(connection.provider==='espn'?{season:connection.season}:{})};
- async function get(resource,extra={}){const response=await fetch('/api/leagues/'+connection.provider+'/'+resource+'?'+new URLSearchParams({...params,...extra}),{signal:AbortSignal.timeout(60000)}),data=await response.json();if(!response.ok)throw Error(data.error||'Your league data is temporarily unavailable.');return data;}
+ async function get(resource,extra={}){const response=await fetch('/api/leagues/'+connection.provider+'/'+resource+'?'+new URLSearchParams({...params,...extra}),{headers:leagueHeaders(connection),signal:AbortSignal.timeout(60000)}),data=await response.json();if(!response.ok)throw Error(data.error||'Your league data is temporarily unavailable.');return data;}
  try{
   const data=await get('results'),own=data.teams.find(t=>connection.provider==='espn'?String(t.id)===connection.userId:t.userIds?.includes(connection.userId)),ownId=String(own?.id??'');
   const leagueTitle=document.querySelector('.league-select strong'),teamTitle=document.querySelector('.league-select small'),teamOption=document.querySelector('.team-picker option');if(leagueTitle)leagueTitle.textContent=data.league.name;if(teamTitle)teamTitle.textContent=own?.name??connection.name??'My Team';if(teamOption)teamOption.textContent=own?.name??'My Team';

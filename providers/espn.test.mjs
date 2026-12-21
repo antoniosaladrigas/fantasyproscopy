@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEspnProvider, normalizeEspnLeague, normalizeEspnResults, validateEspnSelection } from './espn.mjs';
+import { createEspnProvider, normalizeEspnAuth, normalizeEspnLeague, normalizeEspnResults, validateEspnSelection } from './espn.mjs';
 import { parseEspnLeagueInput } from '../league-sync.js';
 
 function fixture() {
@@ -160,4 +160,27 @@ test('ESPN results provider shares bounded public reads and validates league ide
   assert.equal(calls[0][1].headers.cookie, undefined);
   assert.equal(calls[0][1].headers.authorization, undefined);
   await assert.rejects(provider.getLeagueResults({ leagueId: '99999', season: '2026' }), /different league/);
+});
+
+test('ESPN private leagues forward validated sign-in cookies and cache per member', async () => {
+  const s2 = 'AEB' + 'x'.repeat(60) + '%2B%3D';
+  const swid = '{1234ABCD-1234-ABCD-1234-ABCDEF123456}';
+  assert.deepEqual(normalizeEspnAuth({ espnS2: s2, swid: swid.slice(1, -1).toLowerCase() }), { espnS2: s2, swid });
+  assert.equal(normalizeEspnAuth({}), null);
+  assert.throws(() => normalizeEspnAuth({ espnS2: s2 + ';evil=1', swid }), error => error.status === 400);
+  assert.throws(() => normalizeEspnAuth({ espnS2: s2, swid: 'not-a-swid' }), error => error.status === 400);
+  const cookies = [];
+  const teamData = { sports: [{ leagues: [{ teams: [] }] }] };
+  const fetchImpl = async (url, options) => {
+    if (url.includes('site.api.espn.com')) return new Response(JSON.stringify(teamData), { headers: { 'Content-Type': 'application/json' } });
+    cookies.push(options.headers.cookie);
+    if (!options.headers.cookie) return new Response('{}', { status: 401 });
+    return new Response(JSON.stringify(fixture()), { headers: { 'Content-Type': 'application/json' } });
+  };
+  const provider = createEspnProvider({ fetchImpl });
+  await assert.rejects(provider.getLeagueSnapshot({ leagueId: '10001', season: '2026' }), /private/);
+  const snapshot = await provider.getLeagueSnapshot({ leagueId: '10001', season: '2026', auth: { espnS2: s2, swid } });
+  assert.equal(snapshot.rosters.length, 2);
+  assert.equal(cookies.at(-1), `espn_s2=${s2}; SWID=${swid}`);
+  await assert.rejects(provider.getLeagueSnapshot({ leagueId: '10001', season: '2026' }), /private/);
 });
