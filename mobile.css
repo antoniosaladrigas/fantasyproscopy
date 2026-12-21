@@ -77,9 +77,7 @@ table thead th, table thead td { background: var(--bg-elevated) !important; colo
   .global-shell .rail a.active svg, .playbook-shell .rail a.active svg, .global-shell.menu-open .rail a.active svg {
     width: 22px; height: 22px; padding: 4px 14px !important; margin: -4px 0 !important; border-radius: 999px;
   }
-  .global-shell .rail > a:first-child, .playbook-shell .rail > a:first-child,
-  .global-shell .rail > a:last-child, .playbook-shell .rail > a:last-child { display: none !important; }
-  .global-shell .menu-mobile { display: none !important; }
+  .global-shell .rail > a:first-child, .playbook-shell .rail > a:first-child { display: none !important; }
 
   /* Make room for the tab bar and the notch. */
   .global-shell .workspace, .playbook-shell .workspace {

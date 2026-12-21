@@ -35,7 +35,7 @@ export function renderProjections(position, query) {
       <p id="projection-status" role="status">Loading live projections…</p>
       <div class="rankings-table-wrap"><table aria-labelledby="projection-title"><thead id="projection-columns"></thead><tbody id="projection-rows"></tbody></table></div>
 
-    </section>` : `<a class="side-link" href="${pointsAllowedPath}">Fantasy Points Allowed</a> <a class="side-link" href="/nfl/matchups/qb.php">Matchup Calendar</a> <a class="side-link" href="/nfl/players/injuries.php">NFL Injuries</a> <a class="side-link" href="/nfl/injury-news.php">Injury News</a>`}
+    </section>` : ''}
   </section>`;
 }
 

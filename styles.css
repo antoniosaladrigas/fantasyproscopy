@@ -113,9 +113,6 @@ button:disabled {
   padding: 7px;
   margin: -7px;
 }
-.rail a:last-child {
-  margin-top: auto;
-}
 .topbar {
   position: fixed;
   left: 329px;

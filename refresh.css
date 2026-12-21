@@ -158,3 +158,11 @@ td, th { border-color:var(--border-subtle); }
   .rankings-page > nav[aria-label="Ranking type"] { grid-template-columns:1fr; margin:16px 0 0; gap:8px; }
   .rankings-heading h1 { font-size:22px; }
 }
+/* Research section menu: same pattern as the Team Hub and Rankings sidebars */
+@media (min-width: 1021px) {
+  .global-shell.research-shell .research-sidebar { display:block; }
+  .global-shell.research-shell .topbar { left:329px; }
+  .global-shell.research-shell .workspace { margin-left:329px; }
+  .research-sidebar .section-title { padding:18px 15px 6px; }
+  .research-sidebar .side-scroll { padding-inline:15px; }
+}
