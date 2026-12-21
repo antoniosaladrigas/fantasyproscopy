@@ -1,5 +1,5 @@
 // Fantasy Pulse service worker: app shell offline, fresh data when online.
-const VERSION = 'pulse-v2';
+const VERSION = 'pulse-v3';
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const PRECACHE = ['/', '/index.html', '/tokens.css', '/styles.css', '/community.css', '/start.css', '/league-recap.css', '/theme.css', '/mobile.css', '/app.js', '/logo.js', '/pwa.js', '/manifest.webmanifest', '/icons/icon-192.png'];

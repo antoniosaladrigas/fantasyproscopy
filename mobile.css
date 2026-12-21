@@ -87,6 +87,7 @@ table thead th, table thead td { background: var(--bg-elevated) !important; colo
     margin-left: 0;
     padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 28px) !important;
   }
+  .topbar, .global-shell.rankings-shell .topbar { background: var(--bg-surface); top: 0 !important; }
   .topbar { left: 0 !important; padding-top: var(--safe-top); height: calc(60px + var(--safe-top)) !important; }
   .global-shell .workspace, .playbook-shell .workspace { padding-top: calc(78px + var(--safe-top)); }
   .sidebar { left: 0 !important; bottom: calc(var(--tabbar-h) + var(--safe-bottom)) !important; }
