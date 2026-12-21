@@ -1,0 +1,121 @@
+/* Mobile + installed-app (PWA) layer. Loaded last so it can correct legacy light styles. */
+:root { --tabbar-h: 62px; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+a, button, select, summary, label { touch-action: manipulation; }
+
+/* Dark-theme fixes for controls that legacy stylesheets painted white. */
+select, textarea,
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]) {
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-strong) !important;
+}
+select option { background: var(--bg-elevated); color: var(--text-primary); }
+.feed-reactions .post-players, .poll-scoring, .catalog-search select, .live-week select,
+.latest-tabs button, .plan-chips span, .catalog-toolbar > [role=tablist] button, .mobile-filter-chips button,
+.all-filter-footer button, .feed-promotion > button, .post-action-menu, .feed-filter-menu {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+table thead th, table thead td { background: var(--bg-elevated) !important; color: var(--text-primary) !important; }
+.feed-reactions button { background: var(--bg-elevated); color: var(--text-primary); }
+.feed-reactions button[aria-pressed=true] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-link); }
+.home-consent button, .rankings-consent button { background: var(--accent-volt); color: var(--text-on-volt); border-color: var(--accent-volt); }
+.global-shell:has(.league-sync) .workspace { background: var(--bg-canvas); }
+.league-sync { color: var(--text-primary); }
+.sync-sports button, .sync-hosts button, .sync-leagues button { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-subtle); }
+.sync-sports button:hover, .sync-hosts button:hover { border-color: var(--accent-volt); }
+
+/* Install prompt */
+.install-banner {
+  position: fixed; z-index: 60; left: 12px; right: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 12px 12px 14px; border-radius: 16px;
+  background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-strong); box-shadow: 0 12px 32px #0009;
+  max-width: 480px; margin: 0 auto;
+  animation: pulse-rise .25s ease-out;
+}
+.install-banner img { border-radius: 10px; flex-shrink: 0; }
+.install-banner > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.install-banner strong { font-size: 14px; }
+.install-banner small { font-size: 12px; color: var(--text-muted); }
+.install-banner .primary { border-radius: 10px; padding: 9px 16px; font-weight: 600; }
+.install-banner .install-close { background: none; border: 0; font-size: 22px; line-height: 1; padding: 6px 8px; color: var(--text-muted); }
+@keyframes pulse-rise { from { transform: translateY(16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .install-banner { animation: none; } }
+
+@media (max-width: 760px) {
+  /* Avoid iOS zoom-on-focus: form fields need at least 16px text. */
+  select, textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]) { font-size: 16px !important; }
+
+  /* Bottom tab bar built from the primary rail. */
+  .global-shell .rail, .playbook-shell .rail,
+  .global-shell.menu-open .rail {
+    display: flex !important;
+    position: fixed; inset: auto 0 0 0 !important; top: auto !important;
+    width: auto !important; height: calc(var(--tabbar-h) + var(--safe-bottom));
+    padding: 6px 4px var(--safe-bottom) !important;
+    flex-direction: row; align-items: stretch !important; justify-content: space-around; gap: 0 !important;
+    background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
+    border-top: 1px solid var(--border-subtle); box-shadow: none !important;
+    z-index: 40;
+  }
+  .global-shell .rail > a, .playbook-shell .rail > a, .global-shell.menu-open .rail > a {
+    flex: 1 1 0; min-width: 0; display: flex !important; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px !important;
+    padding: 4px 0 !important; margin: 0 !important;
+    font-size: 10.5px !important; font-weight: 500; line-height: 1.1; text-align: center;
+    color: var(--text-muted); border-radius: 12px;
+  }
+  .global-shell .rail > a span, .playbook-shell .rail > a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .global-shell .rail > a.active, .playbook-shell .rail > a.active { color: var(--text-primary); font-weight: 600; }
+  .global-shell .rail svg, .playbook-shell .rail svg, .global-shell.menu-open .rail svg { width: 22px !important; height: 22px !important; }
+  .global-shell .rail a.active svg, .playbook-shell .rail a.active svg, .global-shell.menu-open .rail a.active svg {
+    width: 22px; height: 22px; padding: 4px 14px !important; margin: -4px 0 !important; border-radius: 999px;
+  }
+  .global-shell .rail > a:first-child, .playbook-shell .rail > a:first-child,
+  .global-shell .rail > a:last-child, .playbook-shell .rail > a:last-child { display: none !important; }
+  .global-shell .menu-mobile { display: none !important; }
+
+  /* Make room for the tab bar and the notch. */
+  .global-shell .workspace, .playbook-shell .workspace {
+    margin-left: 0;
+    padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 28px) !important;
+  }
+  .topbar { left: 0 !important; padding-top: var(--safe-top); height: calc(60px + var(--safe-top)) !important; }
+  .global-shell .workspace, .playbook-shell .workspace { padding-top: calc(78px + var(--safe-top)); }
+  .sidebar { left: 0 !important; bottom: calc(var(--tabbar-h) + var(--safe-bottom)) !important; }
+  .playbook-shell .mobile-playbook { top: calc(60px + var(--safe-top)); }
+  .home-nav { padding-top: calc(var(--safe-top) + 10px); }
+  .home-cookie, .home-consent { padding-bottom: calc(var(--safe-bottom) + 12px); }
+
+  /* Install prompt sits above the tab bar. */
+  body:has(.rail) .install-banner { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px); }
+
+  /* Comfortable touch targets. */
+  .toolbar button, .feed-filters button, [role=tablist] button, .rankings-tabs a, .member-tabs button { min-height: 40px; }
+  .topbar .account-area > button, .topbar .search-button, .topbar .menu-mobile { min-height: 40px; min-width: 40px; }
+
+  /* Wide tables scroll inside their card instead of the page. */
+  .rankings-table-wrap, .table-panel, .tool-card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .rankings-table-wrap table th:first-child, .rankings-table-wrap table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-surface); }
+  .rankings-table-wrap thead th:first-child { background: var(--bg-elevated); }
+
+  /* Dialogs become bottom sheets. */
+  .dialog-backdrop { align-items: flex-end !important; padding: 0 !important; }
+  .dialog-backdrop > .dialog:not(.all-filters-dialog) {
+    width: 100% !important; max-width: none !important; max-height: 88dvh; overflow: auto;
+    border-radius: 20px 20px 0 0 !important; margin: 0 !important;
+    padding-bottom: calc(20px + var(--safe-bottom)) !important;
+    animation: pulse-rise .2s ease-out;
+  }
+}
+
+/* Installed app: no browser chrome, so hide web-only promos. */
+.is-standalone .home-cookie, .is-standalone .install-banner { display: none !important; }
+@media (display-mode: standalone) { body { user-select: none; -webkit-user-select: none; } input, textarea, [contenteditable], p, td, li { user-select: text; -webkit-user-select: text; } }

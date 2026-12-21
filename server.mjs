@@ -128,7 +128,7 @@ export async function handleRequest(req,res){
  if(pathname.startsWith('/api/'))return api(req,res,url);
  if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,{Allow:'GET, HEAD'});return res.end();}
  const [file,type]=assets.get(pathname)||['index.html','text/html'];
- try{const body=await readFile(fileURLToPath(new URL(file,root)));res.writeHead(200,{'Content-Type':`${type}; charset=utf-8`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:body);}catch{res.writeHead(500);res.end('Unable to load application.');}
+ try{const body=await readFile(fileURLToPath(new URL(file,root)));res.writeHead(200,{'Content-Type':type.startsWith('image/png')?type:`${type}; charset=utf-8`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(file==='sw.js'?{'Service-Worker-Allowed':'/'}:{})});res.end(req.method==='HEAD'?undefined:body);}catch{res.writeHead(500);res.end('Unable to load application.');}
 }
 if (!process.env.VERCEL) {
  const server=http.createServer(handleRequest);
