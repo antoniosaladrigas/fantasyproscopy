@@ -19,3 +19,4 @@ assets.set('/sw.js',['sw.js','text/javascript']);
 assets.set('/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']);
 for (const icon of ['icon.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']) assets.set('/icons/'+icon,['icons/'+icon,icon.endsWith('.svg')?'image/svg+xml':'image/png']);
 assets.set('/apple-touch-icon.png',['icons/apple-touch-icon.png','image/png']);
+assets.set('/logo.js',['logo.js','text/javascript']);
