@@ -14,6 +14,7 @@ assets.set('/theme.css',['theme.css','text/css']);
 assets.set('/icons.js',['icons.js','text/javascript']);
 assets.set('/avatar.js',['avatar.js','text/javascript']);
 assets.set('/mobile.css',['mobile.css','text/css']);
+assets.set('/refresh.css',['refresh.css','text/css']);
 assets.set('/pwa.js',['pwa.js','text/javascript']);
 assets.set('/sw.js',['sw.js','text/javascript']);
 assets.set('/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']);

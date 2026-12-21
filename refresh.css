@@ -1,0 +1,160 @@
+/* Visual refresh: one card, type and control language across every page. Loaded last. */
+
+/* Type */
+:root { font-feature-settings:"tnum" 0; letter-spacing:.005em; }
+body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; background:var(--bg-canvas); }
+.workspace h1 { letter-spacing:-.02em; line-height:1.2; }
+.workspace h2, .workspace h3 { letter-spacing:-.01em; }
+table, .metric strong, .home-matchup-body b, .odds, td { font-variant-numeric:tabular-nums; }
+::selection { background:color-mix(in srgb, var(--accent-volt) 35%, transparent); color:var(--text-primary); }
+
+/* App shell */
+.rail { background:var(--bg-canvas); border-right:1px solid var(--border-subtle); }
+.rail > a { color:var(--text-muted); transition:color .15s; }
+.rail > a:hover, .rail > a.active { color:var(--text-primary); }
+.rail a svg { border-radius:12px; transition:background .15s; }
+.rail > a:not(.active):hover svg { background:var(--bg-hover); }
+.rail a.active svg { box-shadow:0 0 0 4px color-mix(in srgb, var(--accent-volt) 14%, transparent); }
+.sidebar { background:var(--bg-canvas); border-right:1px solid var(--border-subtle); }
+.side-link { border-radius:var(--radius-sm); transition:background .12s, color .12s; }
+:is(.sidebar, .rankings-sidebar) .side-link.active { background:var(--accent-soft); color:var(--text-primary); box-shadow:inset 3px 0 0 var(--accent-volt); font-weight:600; }
+.sidebar summary { color:var(--text-muted); text-transform:uppercase; font-size:11px; letter-spacing:.08em; }
+.league-select { border-radius:var(--radius-md); border:1px solid var(--border-subtle); background:var(--bg-surface); }
+
+.topbar {
+  background:color-mix(in srgb, var(--bg-canvas) 82%, transparent);
+  -webkit-backdrop-filter:saturate(160%) blur(14px); backdrop-filter:saturate(160%) blur(14px);
+  border-bottom:1px solid var(--border-subtle);
+}
+/* Research already has its own rail entry and tab; the top-bar pill only duplicated it. */
+.topbar .coach-link { display:none; }
+.topbar .search-button {
+  margin-right:auto; width:min(520px, 46%);
+  border:1px solid var(--border-subtle); border-radius:12px; padding:10px 14px;
+  background:var(--bg-surface); color:var(--text-muted); transition:border-color .15s, background .15s;
+}
+.topbar .search-button:hover { border-color:var(--border-strong); background:var(--bg-elevated); }
+.topbar .search-button kbd {
+  font:600 11px/1 Poppins, sans-serif; padding:4px 7px; border-radius:6px;
+  border:1px solid var(--border-subtle); background:var(--bg-elevated); color:var(--text-muted);
+}
+.account-area { display:flex; align-items:center; gap:10px; }
+.account-area > button:not(.avatar) { border-radius:12px; border:1px solid var(--border-subtle); background:var(--bg-surface); }
+
+/* Cards */
+.card, .metric, .table-panel, .rankings-card, .feed-card, .profile-summary, .sync-card, .live-league,
+.game-plan, .latest-card, .wsis-app, .league-recap article, .wsis-aside article, .tool-card {
+  border:1px solid var(--border-subtle); border-radius:var(--radius-lg);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--bg-surface) 100%, #fff 2%), var(--bg-surface));
+  box-shadow:var(--shadow-card);
+}
+.card-title h2, .card h2 { font-size:16px; font-weight:600; }
+.card-title a, .latest-card > header > a { font-size:13px; font-weight:500; }
+
+/* Controls */
+button, .search-button, input, select, textarea { border-radius:var(--radius-sm); }
+button, a.primary, .primary { transition:background .15s, border-color .15s, color .15s, transform .1s; }
+button:active:not(:disabled) { transform:translateY(1px); }
+.primary, button.primary, a.primary { font-weight:600; border-radius:var(--radius-sm); box-shadow:0 6px 18px -8px color-mix(in srgb, var(--accent-volt) 60%, transparent); }
+.primary:disabled, button.primary:disabled, .workspace .primary:disabled {
+  background:var(--bg-elevated); border-color:var(--border-strong); color:var(--text-muted); box-shadow:none; cursor:not-allowed; opacity:1;
+}
+input:focus, select:focus, textarea:focus { border-color:var(--accent-volt) !important; outline:none; box-shadow:0 0 0 3px color-mix(in srgb, var(--accent-volt) 22%, transparent); }
+:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+
+/* Segmented tabs (home, position pickers) */
+.member-tabs { gap:4px; padding:4px; margin:28px 0; width:max-content; max-width:100%; border:1px solid var(--border-subtle); border-radius:999px; background:var(--bg-surface); }
+.member-tabs button { border-radius:999px; padding:9px 16px; font-size:14px; font-weight:500; color:var(--text-muted); background:transparent; }
+.member-tabs button:hover { color:var(--text-primary); background:var(--bg-hover); }
+.member-tabs button[aria-selected=true] { background:var(--accent-volt); color:var(--text-on-volt); font-weight:600; }
+
+/* Tables */
+table { border-collapse:separate; border-spacing:0; }
+table thead th, table thead td {
+  font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted) !important;
+  background:var(--bg-elevated) !important;
+}
+tbody tr { transition:background .1s; }
+tbody tr:hover > td { background:var(--bg-hover); }
+td, th { border-color:var(--border-subtle); }
+
+/* Home */
+.member-layout { gap:28px; }
+.member-banner, .mock-preview {
+  position:relative; overflow:hidden; min-height:0; padding:28px 32px; gap:8px; border:1px solid var(--border-subtle); border-radius:var(--radius-lg);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--accent-volt) 22%, transparent), transparent 55%),
+    linear-gradient(135deg, var(--bg-elevated), var(--bg-surface));
+  text-decoration:none; transition:border-color .15s;
+}
+.member-banner:hover, .mock-preview:hover { border-color:color-mix(in srgb, var(--accent-volt) 45%, transparent); }
+.member-banner strong { font-size:26px; letter-spacing:-.02em; }
+.member-banner span { font-weight:600; color:var(--accent-volt); }
+.mock-preview { align-items:center; text-align:center; }
+.mock-preview strong { color:var(--text-primary); }
+.game-plan { height:auto; padding:28px; }
+.plan-ghost { -webkit-mask-image:linear-gradient(#000 20%, transparent); mask-image:linear-gradient(#000 20%, transparent); box-shadow:none; }
+.plan-ghost.second { display:none; }
+.plan-content { position:relative; inset:auto; margin-top:-36px; padding:0 12px 4px; background:none; }
+.plan-content > .helmet { border-radius:16px; box-shadow:var(--shadow-pop); }
+.plan-content h2 { font-size:20px; }
+.plan-chips span { border-radius:999px; }
+.profile-summary { padding:20px; margin-bottom:20px; }
+.sample-avatar { background:linear-gradient(135deg, var(--accent-volt), var(--accent-link)); color:var(--text-on-volt); }
+.latest-tabs button { font-size:11px; padding:6px 11px; border-radius:999px; }
+.latest-card { padding:22px; }
+
+/* Start/Sit summary was still on the old light card. */
+.lineup-summary { background:var(--bg-surface); color:var(--text-primary); border-color:var(--border-subtle); border-radius:var(--radius-md); box-shadow:var(--shadow-card); font-size:13px; }
+.lineup-summary header { border-color:var(--border-subtle); padding:14px 16px; }
+.lineup-summary h2 { color:var(--text-primary); font-size:13px; }
+.lineup-summary ul { padding:6px 16px 14px; }
+.lineup-summary li { color:var(--text-secondary); }
+.lineup-table-section .table-panel { border-color:var(--border-subtle) !important; border-radius:var(--radius-md); overflow:hidden; box-shadow:var(--shadow-card); }
+.lineup-table-section th, .lineup-table-section td { border-color:var(--border-subtle) !important; }
+
+/* Team Hub dashboard */
+.metric { padding:18px 20px; gap:14px; }
+.metric-icon { border-radius:12px; background:var(--accent-soft); color:var(--accent-link); }
+.metric small { color:var(--text-muted); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+
+/* Rankings hub: ranking types as cards instead of a row of bare links. */
+.global-shell.rankings-shell .workspace:has(.rankings-page > nav[aria-label="Ranking type"]) { padding-top:104px; }
+.rankings-page > nav[aria-label="Ranking type"] {
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; max-width:900px; margin:20px 20px 0;
+}
+.rankings-page > nav[aria-label="Ranking type"] .side-link {
+  display:flex; align-items:center; justify-content:space-between; min-height:72px; padding:18px 20px;
+  border:1px solid var(--border-subtle); border-radius:var(--radius-md); background:var(--bg-surface);
+  color:var(--text-primary); font-size:15px; font-weight:600; box-shadow:var(--shadow-card);
+}
+.rankings-page > nav[aria-label="Ranking type"] .side-link::after { content:"→"; color:var(--accent-volt); font-size:18px; transition:transform .15s; }
+.rankings-page > nav[aria-label="Ranking type"] .side-link:hover { border-color:color-mix(in srgb, var(--accent-volt) 45%, transparent); background:var(--bg-elevated); }
+.rankings-page > nav[aria-label="Ranking type"] .side-link:hover::after { transform:translateX(3px); }
+.rankings-heading h1 { font-size:28px; }
+.rankings-player-team { color:var(--text-muted); }
+
+/* Position pickers (projections, rankings, calendar) */
+.rankings-position-links a, .position-tabs a, nav[aria-label*="osition"] a { border-radius:999px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } }
+
+@media (max-width:760px) {
+  .topbar { background:color-mix(in srgb, var(--bg-canvas) 88%, transparent); }
+  .topbar .search-button { width:40px; margin-right:0; padding:0; border-radius:50%; }
+  .member-banner { padding:22px; }
+  .member-banner strong { font-size:22px; }
+  .member-tabs { margin:20px 0; width:100%; overflow-x:auto; scrollbar-width:none; }
+  .member-tabs button { flex:1 1 auto; font-size:12.5px; padding:9px 8px; }
+  .game-plan { padding:20px 16px; }
+  /* Three stats side by side so the matchup stays near the top. */
+  .metrics { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  .metric { flex-direction:column; align-items:flex-start; gap:6px; padding:12px; border-radius:var(--radius-md); }
+  .metric-icon { padding:7px; font-size:16px; }
+  .metric small { font-size:10px; }
+  .metric strong { display:block; margin-left:0; font-size:18px; }
+  .metric strong small, .metric strong span { font-size:11px; }
+  .global-shell.rankings-shell .workspace:has(.rankings-page > nav[aria-label="Ranking type"]) { padding-top:calc(78px + var(--safe-top)); }
+  .rankings-page > nav[aria-label="Ranking type"] { grid-template-columns:1fr; margin:16px 0 0; gap:8px; }
+  .rankings-heading h1 { font-size:22px; }
+}
